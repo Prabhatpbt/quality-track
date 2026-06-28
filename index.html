@@ -1,0 +1,2752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>QualityTrack - QA/QC Construction Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tabler Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+    
+    :root {
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background-color: #f8f9fa;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.12);
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 0, 0, 0.25);
+    }
+    
+    /* Smooth transition utilities */
+    .drawer-transition {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .fade-transition {
+      transition: opacity 0.2s ease-in-out;
+    }
+
+    /* Print Layout Configuration */
+    @media print {
+      body {
+        background: white !important;
+        color: black !important;
+      }
+      #rsBar, .topnav, .sidebar, .btn, .fsel, .fsel-btn, .admin-tab-bar, .no-print, #dropZone, #mobileBottomBar {
+        display: none !important;
+      }
+      .content {
+        padding: 0 !important;
+        overflow: visible !important;
+        margin-bottom: 0 !important;
+      }
+      .card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .print-report-header {
+        display: block !important;
+      }
+    }
+    .print-report-header {
+      display: none;
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f5fa',
+              100: '#e1edf5',
+              200: '#bcd7e9',
+              300: '#82b4d8',
+              400: '#438ec3',
+              500: '#1860a8',
+              600: '#114a85',
+              700: '#0f3c6d',
+              800: '#0f345c',
+              900: '#112b4e',
+            }
+          },
+          boxShadow: {
+            'modern-sm': '0 2px 8px -1px rgba(0, 0, 0, 0.04), 0 1px 3px -1px rgba(0, 0, 0, 0.02)',
+            'modern-md': '0 10px 20px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02)',
+            'modern-lg': '0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02)',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="text-neutral-800 antialiased select-none">
+
+<div class="flex flex-col min-h-screen" id="app">
+  <!-- Interactive View-As Banner -->
+  <div class="bg-brand-50 border-b border-brand-200/60 px-4 py-2 flex flex-wrap gap-2 items-center text-[11px] text-brand-700 font-semibold no-print z-40 sticky top-0" id="rsBar">
+    <span class="flex items-center gap-1 shrink-0"><i class="ti ti-users text-xs"></i> View simulator role:</span>
+    <div class="flex flex-wrap gap-1.5 overflow-x-auto py-0.5">
+      <button class="rs-btn px-2.5 py-0.5 rounded-full border border-brand-200 transition bg-brand-50 hover:bg-brand-100 text-[10px]" onclick="setRole('supervisor', this)">QC Supervisor</button>
+      <button class="rs-btn px-2.5 py-0.5 rounded-full border border-brand-200 transition bg-brand-50 hover:bg-brand-100 text-[10px]" onclick="setRole('tower_incharge', this)">Tower Incharge</button>
+      <button class="rs-btn px-2.5 py-0.5 rounded-full border border-brand-200 transition bg-brand-50 hover:bg-brand-100 text-[10px]" onclick="setRole('responsible', this)">Responsible Person</button>
+      <button class="rs-btn px-2.5 py-0.5 rounded-full border border-brand-200 transition bg-brand-50 hover:bg-brand-100 text-[10px]" onclick="setRole('project_incharge', this)">Project Incharge</button>
+      <button class="rs-btn px-2.5 py-0.5 rounded-full border border-brand-200 transition bg-brand-50 hover:bg-brand-100 text-[10px]" onclick="setRole('ho_team', this)">HO Team</button>
+      <button class="rs-btn px-2.5 py-0.5 rounded-full border border-brand-200 transition bg-brand-50 hover:bg-brand-100 text-[10px]" onclick="setRole('management', this)">Management</button>
+      <button class="rs-btn px-2.5 py-0.5 rounded-full border border-brand-200 transition bg-brand-50 hover:bg-brand-100 text-[10px]" onclick="setRole('admin', this)">Admin Setup</button>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-neutral-200/60 sticky top-0 z-30 flex items-center justify-between px-4 lg:px-6 h-[56px] no-print shadow-modern-sm">
+    <div class="flex items-center gap-2">
+      <!-- Mobile Sidebar Toggle -->
+      <button class="md:hidden p-2 hover:bg-neutral-100 active:scale-95 rounded-xl text-neutral-600 transition" onclick="toggleMobileSidebar()">
+        <i class="ti ti-menu text-xl"></i>
+      </button>
+      <div class="flex items-center gap-1.5 font-bold text-brand-500 text-base lg:text-lg">
+        <i class="ti ti-building-skyscraper text-2xl text-brand-500"></i>
+        <span class="tracking-tight text-neutral-900">Quality<span class="text-brand-500">Track</span></span>
+      </div>
+    </div>
+    
+    <div class="flex items-center gap-3">
+      <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-100 text-brand-700 border border-brand-200/50 uppercase tracking-wider" id="roleLabel">
+        QC Supervisor
+      </span>
+      
+      <!-- Notifications Dropdown Container -->
+      <div class="relative">
+        <button class="relative p-2 text-neutral-500 hover:text-neutral-800 rounded-xl hover:bg-neutral-100 active:scale-95 transition" onclick="toggleNotifications(event)">
+          <i class="ti ti-bell text-xl"></i>
+          <span id="nDot" class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+        </button>
+        <!-- Dropdown Menu -->
+        <div id="nPanel" class="hidden absolute right-0 mt-2 w-80 bg-white border border-neutral-200/80 rounded-2xl shadow-modern-lg z-50 overflow-hidden text-sm">
+          <div class="px-4 py-3 border-b border-neutral-100 bg-neutral-50/50 font-bold text-neutral-700 flex justify-between items-center text-xs uppercase tracking-wider">
+            <span>Notifications</span>
+            <button onclick="clearNotifications()" class="text-xs text-brand-500 hover:underline normal-case font-semibold">Clear all</button>
+          </div>
+          <div id="notificationList" class="max-h-80 overflow-y-auto divide-y divide-neutral-100">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- User Profile Badge -->
+      <div class="flex items-center gap-2 border-l pl-3 border-neutral-200">
+        <div class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-xs shadow-modern-sm shrink-0" id="navAv">
+          RS
+        </div>
+        <div class="hidden md:block text-left">
+          <div class="text-xs font-bold leading-none text-neutral-800" id="navName">Ravi Sharma</div>
+          <span class="text-[10px] text-neutral-400 font-medium" id="navEmail">ravi@company.com</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Layout Workspace -->
+  <div class="flex flex-1 relative">
+    
+    <!-- Left Navigation Sidebar (Desktop) -->
+    <aside id="sidebar" class="w-[240px] bg-white border-r border-neutral-200/60 p-4 flex-col gap-1.5 shrink-0 hidden md:flex no-print">
+      <!-- Generated dynamically based on Role permissions -->
+    </aside>
+
+    <!-- Slide-over Drawer for Mobile Navigation Menu -->
+    <aside id="mobileDrawer" class="fixed inset-y-0 left-0 w-[260px] bg-white z-50 shadow-modern-lg flex flex-col p-4 drawer-transition -translate-x-full md:hidden no-print">
+      <div class="flex justify-between items-center pb-4 mb-4 border-b border-neutral-100">
+        <div class="flex items-center gap-1.5 font-bold text-brand-500 text-base">
+          <i class="ti ti-building-skyscraper text-xl text-brand-500"></i>
+          <span class="tracking-tight text-neutral-900">Quality<span class="text-brand-500">Track</span></span>
+        </div>
+        <button class="p-1.5 hover:bg-neutral-150 rounded-lg text-neutral-400 active:scale-95 transition" onclick="toggleMobileSidebar()">
+          <i class="ti ti-x text-lg"></i>
+        </button>
+      </div>
+      <nav id="mobileDrawerMenu" class="flex flex-col gap-1.5 flex-1 overflow-y-auto">
+        <!-- Rendered dynamically -->
+      </nav>
+    </aside>
+
+    <!-- Overlay Backdrop for Mobile Menu Drawer -->
+    <div id="sidebarBackdrop" class="hidden fixed inset-0 bg-neutral-900/40 backdrop-blur-xs z-40 transition-opacity fade-transition opacity-0 md:hidden" onclick="toggleMobileSidebar()"></div>
+
+    <!-- Right Main Workspace Content Area -->
+    <main class="flex-1 p-4 lg:p-6 overflow-y-auto pb-24 md:pb-6" id="content">
+      <!-- Injected Views Go Here -->
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Persistent Navigation Bar ( Sleek iOS Style ) -->
+  <nav id="mobileBottomBar" class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-lg border-t border-neutral-200/80 h-16 px-6 flex items-center justify-around z-20 no-print shadow-[0_-4px_16px_rgba(0,0,0,0.03)]">
+    <!-- Generated dynamically based on Role permissions -->
+  </nav>
+</div>
+
+<!-- Reusable Modular Dialog / System Overlay -->
+<div class="fixed inset-0 bg-neutral-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden no-print fade-transition opacity-0" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="bg-white rounded-2xl border border-neutral-200/50 shadow-modern-lg w-full max-w-lg overflow-hidden flex flex-col max-h-[85vh] scale-95 transition-transform duration-300" id="modalBox">
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-neutral-100" id="modalHeaderSection">
+      <h3 class="font-bold text-neutral-800 text-sm uppercase tracking-wider text-brand-600" id="modalTitle">Modal Title</h3>
+      <button class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-neutral-100 active:scale-90 text-neutral-400 hover:text-neutral-600 transition" onclick="closeModal()">
+        <i class="ti ti-x text-lg"></i>
+      </button>
+    </div>
+    <!-- Modal Dynamic Content Scrollable Box -->
+    <div class="p-5 overflow-y-auto flex-1 text-sm" id="modalContent">
+      <!-- View Specific Content -->
+    </div>
+  </div>
+</div>
+
+<!-- Dynamic Toast Toast Notifications System -->
+<div class="fixed bottom-20 md:bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print" id="toastContainer"></div>
+
+<!-- Master Print View Header for PDF Downloads -->
+<div class="print-report-header p-8">
+  <div class="flex justify-between items-start border-b-2 border-brand-500 pb-4 mb-6">
+    <div>
+      <h1 class="text-3xl font-bold text-brand-600">QualityTrack QA/QC Report</h1>
+      <p class="text-neutral-500 mt-1">Generated report from live audit database</p>
+    </div>
+    <div class="text-right text-sm text-neutral-500">
+      <div>Date: <span id="printDate"></span></div>
+      <div>App ID: <span id="printAppId">QT-LIVE</span></div>
+    </div>
+  </div>
+  <div id="printBody"></div>
+</div>
+
+<script>
+// Initial Core Database State Mock
+const DEFAULT_DB = {
+  locations: [
+    {id:'loc1', name:'Delhi NCR'},
+    {id:'loc2', name:'Gurugram'},
+    {id:'loc3', name:'Noida'},
+  ],
+  projects: [
+    {id:'p1', locId:'loc1', name:'Grandeur Homes'},
+    {id:'p2', locId:'loc1', name:'Prestige Towers'},
+    {id:'p3', locId:'loc2', name:'Skyline Heights'},
+    {id:'p4', locId:'loc3', name:'Green Valley'},
+  ],
+  towers: [
+    {id:'t1', projId:'p1', name:'Tower A'},
+    {id:'t2', projId:'p1', name:'Tower B'},
+    {id:'t3', projId:'p1', name:'Tower C'},
+    {id:'t4', projId:'p2', name:'Block 1'},
+    {id:'t5', projId:'p3', name:'Tower 1'},
+    {id:'t6', projId:'p3', name:'Tower 2'},
+    {id:'t7', projId:'p4', name:'Wing A'},
+  ],
+  users: [
+    {id:'u1', name:'Ravi Sharma', initials:'RS', role:'supervisor', email:'ravi@company.com',
+     rights:{locations:['loc1'], projects:['p1','p2'], towers:['t1','t2','t3','t4']}},
+    {id:'u2', name:'Anita Joshi', initials:'AJ', role:'supervisor', email:'anita@company.com',
+     rights:{locations:[], projects:['p3'], towers:['t5','t6']}},
+    {id:'u3', name:'Arjun Kumar', initials:'AK', role:'tower_incharge', email:'arjun@company.com',
+     rights:{locations:[], projects:[], towers:['t1','t2']}},
+    {id:'u4', name:'Vivek Gupta', initials:'VG', role:'project_incharge', email:'vivek@company.com',
+     rights:{locations:['loc1'], projects:['p1','p2'], towers:['t1','t2','t3','t4']}},
+    {id:'u5', name:'Pradeep Mishra', initials:'PM', role:'responsible', email:'pradeep@company.com',
+     rights:{locations:[], projects:[], towers:['t1']}, speciality:'Plastering, Tiling'},
+    {id:'u6', name:'Suresh Nair', initials:'SN', role:'responsible', email:'suresh@company.com',
+     rights:{locations:[], projects:[], towers:['t2']}, speciality:'Electrical'},
+    {id:'u7', name:'Super Admin', initials:'SA', role:'admin', email:'admin@company.com',
+     rights:{locations:['loc1','loc2','loc3'], projects:['p1','p2','p3','p4'], towers:['t1','t2','t3','t4','t5','t6','t7']}},
+    {id:'u8', name:'Vikram Malhotra', initials:'VM', role:'ho_team', email:'vikram.ho@company.com',
+     rights:{locations:['loc1'], projects:['p1'], towers:['t1','t2']}}, // HO Team visitor with regional rights
+    {id:'u9', name:'Aditya Roy', initials:'AR', role:'management', email:'aditya.roy@company.com',
+     rights:{locations:[], projects:[], towers:[]}} // Management has complete system access bypassing physical boundaries
+  ],
+  issues: [
+    {id:'QT-042', locId:'loc1', projId:'p1', towerId:'t1', floor:'Floor 8', unit:'802', type:'Plastering', severity:'critical', status:'pending_approval', raisedBy:'u1', raisedOn:'26 Jun 2026', assignedTo:'u5', desc:'Cracks in plastering on east wall, roughly 3m length. Risk of seepage.', exactLoc:'East wall, near window frame', hasPhoto:true, hasRectPhoto:true, history: [
+      {date: '26 Jun 2026', user: 'Ravi Sharma', action: 'Issue raised', comments: ''},
+      {date: '27 Jun 2026', user: 'Arjun Kumar', action: 'Assigned to Pradeep Mishra', comments: ''},
+      {date: '27 Jun 2026', user: 'Pradeep Mishra', action: 'Submitted resolution for approval', comments: 'Cracks routed out, bonded, and patched with performance micro-mortar.'}
+    ]},
+    {id:'QT-039', locId:'loc1', projId:'p1', towerId:'t1', floor:'Floor 5', unit:'503', type:'Plumbing', severity:'major', status:'open', raisedBy:'u1', raisedOn:'25 Jun 2026', assignedTo:null, desc:'Leaking pipe joint below washbasin in master bathroom.', exactLoc:'Master bathroom, below washbasin', hasPhoto:true, history: [
+      {date: '25 Jun 2026', user: 'Ravi Sharma', action: 'Issue raised', comments: ''}
+    ]},
+    {id:'QT-037', locId:'loc1', projId:'p1', towerId:'t2', floor:'Floor 3', unit:'305', type:'Electrical', severity:'critical', status:'assigned', raisedBy:'u1', raisedOn:'24 Jun 2026', assignedTo:'u6', desc:'Exposed wiring near DB panel, immediate safety concern.', exactLoc:'DB room, left panel', hasPhoto:true, history: [
+      {date: '24 Jun 2026', user: 'Ravi Sharma', action: 'Issue raised', comments: ''},
+      {date: '25 Jun 2026', user: 'Arjun Kumar', action: 'Assigned to Suresh Nair', comments: ''}
+    ]},
+    {id:'QT-035', locId:'loc1', projId:'p1', towerId:'t1', floor:'Floor 6', unit:'601', type:'Tiling', severity:'minor', status:'closed', raisedBy:'u1', raisedOn:'22 Jun 2026', assignedTo:'u5', desc:'Tile alignment off by 5mm in kitchen. Aesthetic defect.', exactLoc:'Kitchen floor, near entry', hasPhoto:true, hasRectPhoto:true, history: [
+      {date: '22 Jun 2026', user: 'Ravi Sharma', action: 'Issue raised', comments: ''},
+      {date: '23 Jun 2026', user: 'Arjun Kumar', action: 'Assigned to Pradeep Mishra', comments: ''},
+      {date: '24 Jun 2026', user: 'Pradeep Mishra', action: 'Submitted resolution', comments: 'Tiles relaying completed.'},
+      {date: '25 Jun 2026', user: 'Ravi Sharma', action: 'Closure approved & issue closed', comments: 'Looks good.'}
+    ]},
+    {id:'QT-033', locId:'loc1', projId:'p1', towerId:'t3', floor:'Floor 2', unit:'201', type:'Waterproofing', severity:'major', status:'open', raisedBy:'u2', raisedOn:'21 Jun 2026', assignedTo:null, desc:'Water seepage visible on terrace slab of unit below.', exactLoc:'Ceiling of 201, near balcony', hasPhoto:true, history: [
+      {date: '21 Jun 2026', user: 'Anita Joshi', action: 'Issue raised', comments: ''}
+    ]},
+    {id:'QT-030', locId:'loc2', projId:'p3', towerId:'t5', floor:'Floor 10', unit:'1002', type:'Concrete', severity:'critical', status:'closed', raisedBy:'u2', raisedOn:'18 Jun 2026', assignedTo:'u5', desc:'Honeycombing in column C4 near slab junction.', exactLoc:'Column C4, south side', hasPhoto:true, hasRectPhoto:true, history: [
+      {date: '18 Jun 2026', user: 'Anita Joshi', action: 'Issue raised', comments: ''},
+      {date: '19 Jun 2026', user: 'Anita Joshi', action: 'Assigned to Pradeep Mishra', comments: ''},
+      {date: '21 Jun 2026', user: 'Pradeep Mishra', action: 'Submitted resolution', comments: 'Grouting done.'},
+      {date: '22 Jun 2026', user: 'Anita Joshi', action: 'Approved and closed', comments: 'Non-shrink grout cured.'}
+    ]},
+  ],
+  notifications: [
+    {id: 1, title: 'QT-042 needs your approval', sub: 'Tower A · Floor 8 · Unit 802', time: '10 min ago', unread: true, issueId: 'QT-042'},
+    {id: 2, title: 'New critical issue in Tower B', sub: 'Floor 3 · Unit 305', time: '1 hr ago', unread: true, issueId: 'QT-037'},
+    {id: 3, title: 'QT-038 closed', sub: 'Closed by QC Supervisor', time: 'Yesterday', unread: false, issueId: 'QT-035'},
+  ],
+  inspections: [
+    {
+      id: 'INSP-101',
+      title: 'Waterproofing Inspection Plan',
+      locId: 'loc1',
+      projId: 'p1',
+      towerId: 't1',
+      floor: 'Floor 8',
+      unit: '802',
+      status: 'Passed',
+      completedBy: 'Ravi Sharma',
+      completedOn: '26 Jun 2026',
+      items: [
+        { text: 'Surface clean of dust, mortar debris, and grease', status: 'pass' },
+        { text: 'Corner coving/groove mortar correctly rounded and sealed', status: 'pass' },
+        { text: 'Pond water test set for minimum 24 hours with zero level drop', status: 'pass' }
+      ]
+    },
+    {
+      id: 'INSP-102',
+      title: 'Pre-Plastering Structural Audit',
+      locId: 'loc1',
+      projId: 'p1',
+      towerId: 't1',
+      floor: 'Floor 5',
+      unit: '503',
+      status: 'Failed',
+      completedBy: 'Ravi Sharma',
+      completedOn: '25 Jun 2026',
+      items: [
+        { text: 'Hack/key marks completed on all RCC structures (min 40 per sqft)', status: 'pass' },
+        { text: 'Dampening/curing of masonry walls done prior to plastering', status: 'fail', failDesc: 'East wall completely dry prior to mortar application.' },
+        { text: 'Chicken-mesh alignment across structural concrete-brick junctions', status: 'pass' }
+      ]
+    }
+  ]
+};
+
+// Application State Variables
+let DB = JSON.parse(localStorage.getItem('qualitytrack_db')) || DEFAULT_DB;
+let currentRole = 'supervisor';
+let currentUser = DB.users[0];
+let currentPage = 'dashboard';
+let sidebarOpened = false;
+
+// Quality Checklist Templates
+const CHECKLIST_TEMPLATES = {
+  waterproofing: {
+    title: 'Waterproofing Inspection Plan',
+    type: 'Waterproofing',
+    items: [
+      'Surface clean of dust, mortar debris, and grease',
+      'Corner coving/groove mortar correctly rounded and sealed',
+      'Drain outlets set at absolute finished-floor level gradient',
+      'First coat curing thickness verified (min 1.2mm dry film)',
+      'Pond water test set for minimum 24 hours with zero level drop'
+    ]
+  },
+  plastering: {
+    title: 'Pre-Plastering Structural Audit',
+    type: 'Plastering',
+    items: [
+      'Hack/key marks completed on all RCC structures (min 40 per sqft)',
+      'Dampening/curing of masonry walls done prior to plastering',
+      'Chicken-mesh alignment across structural concrete-brick transitions',
+      'Plumb-bob checks set for thickness leveling pads (max 15mm per coat)'
+    ]
+  },
+  electrical: {
+    title: 'Electrical First-Fix Checklist',
+    type: 'Electrical',
+    items: [
+      'Conduit routes matching approved electrical structural drawings',
+      'Distribution Board layout boxes correctly set flush with wall line',
+      'Earth grounding continuity wires laid, clamped and insulated',
+      'No joint wires inside concealed internal structural conduit sleeves'
+    ]
+  }
+};
+
+// Navigational Mapping Configuration Based on User Roles
+const navMap = {
+  supervisor: [
+    {icon:'ti-home',label:'Dashboard',page:'dashboard'},
+    {icon:'ti-clipboard-list',label:'QA Checklists',page:'checklists'},
+    {icon:'ti-circle-plus',label:'Raise Issue',page:'raise'},
+    {icon:'ti-list',label:'My Issues',page:'issues'},
+    {icon:'ti-check-circle',label:'Pending Approval',page:'approval'},
+    {icon:'ti-file-analytics',label:'Reports',page:'reports'},
+  ],
+  tower_incharge: [
+    {icon:'ti-home',label:'Dashboard',page:'dashboard'},
+    {icon:'ti-clipboard-list',label:'QA Checklists',page:'checklists'},
+    {icon:'ti-list',label:'All Issues',page:'issues'},
+    {icon:'ti-user-check',label:'Assign Issues',page:'assign'},
+    {icon:'ti-file-analytics',label:'Reports',page:'reports'},
+  ],
+  responsible: [
+    {icon:'ti-home',label:'Dashboard',page:'dashboard'},
+    {icon:'ti-hammer',label:'My Tasks',page:'tasks'},
+    {icon:'ti-clock',label:'History Log',page:'history'},
+  ],
+  project_incharge: [
+    {icon:'ti-home',label:'Dashboard',page:'dashboard'},
+    {icon:'ti-list',label:'All Issues',page:'issues'},
+    {icon:'ti-file-analytics',label:'Reports',page:'reports'},
+  ],
+  ho_team: [
+    {icon:'ti-home',label:'Dashboard',page:'dashboard'},
+    {icon:'ti-circle-plus',label:'Raise Visitor Issue',page:'raise'},
+    {icon:'ti-list',label:'My Raised Issues',page:'issues'},
+    {icon:'ti-file-analytics',label:'Reports',page:'reports'},
+  ],
+  management: [
+    {icon:'ti-home',label:'Enterprise Dashboard',page:'dashboard'},
+    {icon:'ti-list',label:'Full Defect Registry',page:'issues'},
+    {icon:'ti-clipboard-list',label:'All Checklists & Audits',page:'checklists'},
+    {icon:'ti-users',label:'Operational Partners',page:'backend'},
+    {icon:'ti-file-analytics',label:'Global Reports',page:'reports'},
+  ]
+};
+
+// Synchronization with Local Storage
+function persistData() {
+  localStorage.setItem('qualitytrack_db', JSON.stringify(DB));
+}
+
+// Global Custom Toast Trigger
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `flex items-center gap-3 px-4 py-3 rounded-2xl shadow-modern-lg border text-xs font-semibold tracking-tight transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto max-w-xs bg-white text-neutral-800 ${
+    type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' :
+    type === 'error' ? 'border-red-200 bg-red-50 text-red-800' :
+    'border-brand-200 bg-brand-50 text-brand-800'
+  }`;
+  
+  const icon = type === 'success' ? 'ti-circle-check' : type === 'error' ? 'ti-alert-circle' : 'ti-info-circle';
+  toast.innerHTML = `<i class="ti ${icon} text-base shrink-0"></i><span>${message}</span>`;
+  
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.remove('translate-y-2', 'opacity-0');
+  }, 50);
+  
+  setTimeout(() => {
+    toast.classList.add('opacity-0', 'translate-y-[-10px]');
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
+// Resolve user's hierarchical visibility permissions
+function getUserScopeLabel() {
+  const r = currentUser.rights;
+  if (currentRole === 'admin') return 'All Locations · All Projects · All Towers';
+  if (currentRole === 'management') return 'Full Enterprise Access (Bypasses Regional Barriers)';
+  
+  if (r.locations && r.locations.length > 0) {
+    const names = r.locations.map(lid => DB.locations.find(l=>l.id===lid)?.name).join(', ');
+    return 'Full access: ' + names + ' (including all projects/towers within)';
+  }
+  if (r.projects && r.projects.length > 0 && (!r.towers || r.towers.length === 0)) {
+    const names = r.projects.map(pid => DB.projects.find(p=>p.id===pid)?.name).join(', ');
+    return 'Project access: ' + names + ' (including all towers within)';
+  }
+  if (r.towers && r.towers.length > 0) {
+    const tnames = r.towers.map(tid => DB.towers.find(t=>t.id===tid)?.name).join(', ');
+    return 'Tower scope: ' + tnames;
+  }
+  return 'Limited / No scope assigned';
+}
+
+function getAccessibleTowers() {
+  const r = currentUser.rights;
+  if (currentRole === 'admin' || currentRole === 'management') return DB.towers;
+  
+  let towerIds = new Set(r.towers || []);
+  if (r.projects) {
+    r.projects.forEach(pid => DB.towers.filter(t=>t.projId===pid).forEach(t=>towerIds.add(t.id)));
+  }
+  if (r.locations) {
+    r.locations.forEach(lid => {
+      DB.projects.filter(p=>p.locId===lid).forEach(proj => {
+        DB.towers.filter(t=>t.projId===proj.id).forEach(t=>towerIds.add(t.id));
+      });
+    });
+  }
+  return DB.towers.filter(t=>towerIds.has(t.id));
+}
+
+function getAccessibleProjects() {
+  const accessTowers = getAccessibleTowers();
+  const projIds = new Set(accessTowers.map(t=>t.projId));
+  return DB.projects.filter(p=>projIds.has(p.id));
+}
+
+function getAccessibleLocations() {
+  const accessProjects = getAccessibleProjects();
+  const locIds = new Set(accessProjects.map(p=>p.locId));
+  return DB.locations.filter(l=>locIds.has(l.id));
+}
+
+function getFilteredIssues(filters={}) {
+  const accTowers = getAccessibleTowers().map(t=>t.id);
+  return DB.issues.filter(i => {
+    if (!accTowers.includes(i.towerId)) return false;
+    if (filters.locId && i.locId !== filters.locId) return false;
+    if (filters.projId && i.projId !== filters.projId) return false;
+    if (filters.towerId && i.towerId !== filters.towerId) return false;
+    if (filters.severity && i.severity !== filters.severity) return false;
+    if (filters.status && i.status !== filters.status) return false;
+    
+    // Live text search matching logic
+    if (filters.search) {
+      const q = filters.search.toLowerCase().trim();
+      const matchId = i.id.toLowerCase().includes(q);
+      const matchType = i.type.toLowerCase().includes(q);
+      const matchUnit = i.unit.toLowerCase().includes(q);
+      const matchDesc = i.desc.toLowerCase().includes(q);
+      const matchLoc = i.exactLoc.toLowerCase().includes(q);
+      if (!matchId && !matchType && !matchUnit && !matchDesc && !matchLoc) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
+// Set global workspace navigation routing
+function navigate(page) {
+  currentPage = page;
+  sidebarOpened = false;
+  
+  // Close mobile sidebar overlays
+  const drawer = document.getElementById('mobileDrawer');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  if (drawer && backdrop) {
+    drawer.classList.add('-translate-x-full');
+    backdrop.classList.add('hidden', 'opacity-0');
+  }
+
+  renderSidebar();
+  renderMobileBottomBar();
+  renderContent();
+}
+
+function toggleMobileSidebar() {
+  sidebarOpened = !sidebarOpened;
+  const drawer = document.getElementById('mobileDrawer');
+  const backdrop = document.getElementById('sidebarBackdrop');
+  
+  if (sidebarOpened) {
+    drawer.classList.remove('-translate-x-full');
+    backdrop.classList.remove('hidden');
+    setTimeout(() => {
+      backdrop.classList.remove('opacity-0');
+    }, 20);
+  } else {
+    drawer.classList.add('-translate-x-full');
+    backdrop.classList.add('opacity-0');
+    setTimeout(() => {
+      backdrop.classList.add('hidden');
+    }, 200);
+  }
+}
+
+// Role Simulation Engine Selector Handler
+function setRole(role, btn) {
+  currentRole = role;
+  
+  // Set mock active user profile properties automatically
+  const userMap = {
+    supervisor: 'u1', 
+    tower_incharge: 'u3', 
+    responsible: 'u5', 
+    project_incharge: 'u4', 
+    ho_team: 'u8', 
+    management: 'u9', 
+    admin: 'u7'
+  };
+  currentUser = DB.users.find(u=>u.id===userMap[role]) || DB.users[0];
+  currentPage = 'dashboard';
+  
+  // Highlighting selected button in view-as bar
+  document.querySelectorAll('.rs-btn').forEach(b => {
+    b.classList.remove('bg-brand-500', 'text-white', 'hover:bg-brand-600', 'border-brand-500');
+    b.classList.add('bg-brand-50', 'text-brand-700', 'hover:bg-brand-100', 'border-brand-200/60');
+  });
+  if (btn) {
+    btn.classList.remove('bg-brand-50', 'text-brand-700', 'hover:bg-brand-100', 'border-brand-200/60');
+    btn.classList.add('bg-brand-500', 'text-white', 'hover:bg-brand-600', 'border-brand-500');
+  }
+  
+  // Syncing UI Header
+  document.getElementById('roleLabel').textContent = roleLabel(role);
+  document.getElementById('navAv').textContent = currentUser.initials;
+  document.getElementById('navName').textContent = currentUser.name;
+  document.getElementById('navEmail').textContent = currentUser.email;
+  
+  showToast(`Active simulator: ${currentUser.name}`, 'brand');
+  renderSidebar();
+  renderMobileBottomBar();
+  renderContent();
+  updateNotificationDot();
+}
+
+function roleLabel(r) {
+  return {
+    supervisor:'QC Supervisor',
+    tower_incharge:'Tower Incharge',
+    responsible:'Responsible Person',
+    project_incharge:'Project Incharge',
+    admin:'Administrator Setup',
+    ho_team:'HO Team (Visitor)',
+    management:'Management'
+  }[r] || r;
+}
+
+// Custom Notifications Box Controller
+function toggleNotifications(e) {
+  e.stopPropagation();
+  const panel = document.getElementById('nPanel');
+  panel.classList.toggle('hidden');
+}
+
+function updateNotificationDot() {
+  const unreadCount = DB.notifications.filter(n => n.unread).length;
+  const dot = document.getElementById('nDot');
+  if (unreadCount > 0) {
+    dot.classList.remove('hidden');
+  } else {
+    dot.classList.add('hidden');
+  }
+}
+
+function clearNotifications() {
+  DB.notifications = [];
+  persistData();
+  renderNotificationsList();
+  updateNotificationDot();
+  showToast('Notifications Cleared');
+}
+
+function renderNotificationsList() {
+  const container = document.getElementById('notificationList');
+  if (DB.notifications.length === 0) {
+    container.innerHTML = `<div class="p-6 text-center text-neutral-400 text-xs font-semibold">No notifications.</div>`;
+    return;
+  }
+  
+  container.innerHTML = DB.notifications.map(n => `
+    <div class="p-3.5 hover:bg-neutral-50 active:bg-neutral-100 transition cursor-pointer flex flex-col gap-0.5 ${n.unread ? 'bg-brand-50/40 border-l-4 border-brand-500' : ''}" onclick="openNotifIssue('${n.issueId}', ${n.id})">
+      <div class="font-bold text-neutral-800 text-xs flex justify-between items-center">
+        <span>${n.title}</span>
+        ${n.unread ? '<span class="w-1.5 h-1.5 bg-brand-500 rounded-full"></span>' : ''}
+      </div>
+      <div class="text-[11px] text-neutral-500 font-medium">${n.sub}</div>
+      <div class="text-[10px] text-neutral-400 mt-1 font-semibold">${n.time}</div>
+    </div>
+  `).join('');
+}
+
+function openNotifIssue(issueId, notifId) {
+  const notif = DB.notifications.find(n => n.id === notifId);
+  if (notif) {
+    notif.unread = false;
+    persistData();
+    updateNotificationDot();
+    renderNotificationsList();
+  }
+  document.getElementById('nPanel').classList.add('hidden');
+  showIssue(issueId);
+}
+
+document.addEventListener('click', () => {
+  document.getElementById('nPanel').classList.add('hidden');
+});
+
+// Dynamic Component HTML Badge Generation helpers
+function sevHtml(s) {
+  const config = {
+    critical: 'bg-red-50 text-red-700 border-red-100',
+    major: 'bg-amber-50 text-amber-700 border-amber-100',
+    minor: 'bg-blue-50 text-blue-700 border-blue-100'
+  };
+  return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${config[s] || 'bg-neutral-100 text-neutral-700'}">${s.toUpperCase()}</span>`;
+}
+
+function stHtml(s) {
+  const config = {
+    open: 'bg-amber-100 text-amber-800 border-amber-200/50',
+    assigned: 'bg-blue-100 text-blue-800 border-blue-200/50',
+    pending_approval: 'bg-purple-100 text-purple-800 border-purple-200/50',
+    closed: 'bg-emerald-100 text-emerald-800 border-emerald-200/50'
+  };
+  const label = {
+    open: 'Open',
+    assigned: 'Assigned',
+    pending_approval: 'Pending Approval',
+    closed: 'Closed'
+  };
+  return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${config[s] || ''}">${label[s] || s}</span>`;
+}
+
+function locName(id){return DB.locations.find(l=>l.id===id)?.name||'—';}
+function projName(id){return DB.projects.find(p=>p.id===id)?.name||'—';}
+function towerName(id){return DB.towers.find(t=>t.id===id)?.name||'—';}
+function userName(id){return DB.users.find(u=>u.id===id)?.name||'—';}
+
+// Generate an SVG dynamic graphic asset to prevent broken layout images
+function getThumbnailMarkup(type, iconClass = "ti-photo") {
+  return `
+    <div class="w-14 h-14 rounded-xl bg-neutral-50 text-neutral-400 border border-neutral-200/60 flex flex-col items-center justify-center shrink-0">
+      <i class="ti ${iconClass} text-lg"></i>
+      <span class="text-[8px] uppercase tracking-wider font-bold mt-1 text-neutral-400">${type || 'Image'}</span>
+    </div>`;
+}
+
+// Modular Modal Layout Trigger helper
+function openModal(title, html) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalContent').innerHTML = html;
+  
+  const modalBg = document.getElementById('modalBg');
+  const modalBox = document.getElementById('modalBox');
+  modalBg.classList.remove('hidden');
+  setTimeout(() => {
+    modalBg.classList.remove('opacity-0');
+    modalBox.classList.remove('scale-95');
+  }, 20);
+}
+function closeModal() {
+  const modalBg = document.getElementById('modalBg');
+  const modalBox = document.getElementById('modalBox');
+  modalBg.classList.add('opacity-0');
+  modalBox.classList.add('scale-95');
+  setTimeout(() => {
+    modalBg.classList.add('hidden');
+  }, 200);
+}
+
+// Dynamically Render Application Sidebar Navigation Items
+function renderSidebar() {
+  const items = navMap[currentRole] || [];
+  let headerHtml = `
+    <div class="px-3 py-3 border-b border-neutral-100 mb-3 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center font-bold text-sm border border-brand-100">
+        ${currentUser.initials}
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-bold text-neutral-800 truncate">${currentUser.name}</p>
+        <p class="text-[10px] font-semibold text-neutral-400 truncate uppercase tracking-wider">${roleLabel(currentRole)}</p>
+      </div>
+    </div>
+  `;
+  
+  let menuHtml = '';
+  items.forEach(it => {
+    // Dynamic sidebar count calculation indicators
+    let countIndicator = '';
+    if (it.page === 'approval' && currentRole === 'supervisor') {
+      const cnt = DB.issues.filter(i => i.status === 'pending_approval').length;
+      if (cnt > 0) countIndicator = `<span class="ml-auto bg-red-500 text-white font-bold text-[9px] px-1.5 py-0.5 rounded-full">${cnt}</span>`;
+    } else if (it.page === 'assign' && currentRole === 'tower_incharge') {
+      const cnt = DB.issues.filter(i => i.status === 'open').length;
+      if (cnt > 0) countIndicator = `<span class="ml-auto bg-amber-500 text-white font-bold text-[9px] px-1.5 py-0.5 rounded-full">${cnt}</span>`;
+    } else if (it.page === 'tasks' && currentRole === 'responsible') {
+      const cnt = DB.issues.filter(i => i.assignedTo === currentUser.id && i.status === 'assigned').length;
+      if (cnt > 0) countIndicator = `<span class="ml-auto bg-brand-500 text-white font-bold text-[9px] px-1.5 py-0.5 rounded-full">${cnt}</span>`;
+    }
+
+    menuHtml += `
+      <button class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 active:scale-[0.98] ${
+        currentPage === it.page ? 'bg-brand-500 text-white shadow-modern-sm' : 'text-neutral-500 hover:bg-neutral-50 hover:text-neutral-800'
+      }" onclick="navigate('${it.page}')">
+        <i class="ti ${it.icon} text-base shrink-0"></i>
+        <span>${it.label}</span>
+        ${countIndicator}
+      </button>`;
+  });
+  
+  // Set Desktop Sidebar
+  document.getElementById('sidebar').innerHTML = headerHtml + `<div class="flex flex-col gap-1">${menuHtml}</div>`;
+  // Set Mobile Menu Drawer
+  document.getElementById('mobileDrawerMenu').innerHTML = menuHtml;
+}
+
+// Dynamically Render Persistent Mobile Bottom Navigation Bar
+function renderMobileBottomBar() {
+  const items = navMap[currentRole] || [];
+  // Take first 4 or 5 items for mobile bottom navigation limits
+  const visibleItems = items.slice(0, 4);
+  
+  let html = '';
+  visibleItems.forEach(it => {
+    const isActive = currentPage === it.page;
+    html += `
+      <button class="flex flex-col items-center justify-center gap-1 flex-1 py-1 transition relative ${isActive ? 'text-brand-500' : 'text-neutral-400'}" onclick="navigate('${it.page}')">
+        <i class="ti ${it.icon} text-lg leading-none"></i>
+        <span class="text-[9px] font-bold tracking-tight">${it.label.split(' ')[0]}</span>
+        ${isActive ? '<span class="absolute bottom-0 w-4 h-0.5 bg-brand-500 rounded-full"></span>' : ''}
+      </button>
+    `;
+  });
+  
+  // Append hamburger 'More' menu item to open Mobile Side Drawer
+  html += `
+    <button class="flex flex-col items-center justify-center gap-1 flex-1 py-1 text-neutral-400 transition" onclick="toggleMobileSidebar()">
+      <i class="ti ti-grid-dots text-lg leading-none"></i>
+      <span class="text-[9px] font-bold tracking-tight">More</span>
+    </button>
+  `;
+  document.getElementById('mobileBottomBar').innerHTML = html;
+}
+
+function renderContent() {
+  const container = document.getElementById('content');
+  const views = {
+    dashboard: renderDashboardView,
+    checklists: renderChecklistsView,
+    raise: renderRaiseView,
+    issues: renderIssuesListView,
+    approval: renderApprovalView,
+    reports: renderReportsView,
+    assign: renderAssignView,
+    tasks: renderTasksView,
+    history: renderHistoryView,
+    backend: renderBackendView
+  };
+  container.innerHTML = (views[currentPage] || renderDashboardView)();
+  
+  // Re-enable interactive features after rendering
+  if (currentPage === 'raise') bindDragDropUploader();
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 1. DASHBOARD VIEW CONTROLLER
+// ──────────────────────────────────────────────────────────────────────────────
+let dashFilters = { locId: '', projId: '', towerId: '', severity: '', status: '' };
+
+function renderDashboardView() {
+  const accLocs = getAccessibleLocations();
+  const accProjs = getAccessibleProjects();
+  const accTowers = getAccessibleTowers();
+  const allIssues = getFilteredIssues(dashFilters);
+  
+  const counts = { open: 0, assigned: 0, pending_approval: 0, closed: 0, critical: 0, major: 0, minor: 0 };
+  allIssues.forEach(i => {
+    if(counts[i.status] !== undefined) counts[i.status]++;
+    if(counts[i.severity] !== undefined) counts[i.severity]++;
+  });
+  const total = allIssues.length;
+
+  const projOptions = dashFilters.locId ? DB.projects.filter(p=>p.locId===dashFilters.locId) : accProjs;
+  const towerOptions = dashFilters.projId ? DB.towers.filter(t=>t.projId===dashFilters.projId) : accTowers;
+
+  return `
+    <div class="flex flex-col gap-5">
+      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-neutral-900 tracking-tight">${currentRole === 'management' ? 'Enterprise Management Dashboard' : 'Operational Dashboard'}</h2>
+          <p class="text-xs text-neutral-400 font-medium mt-0.5"><i class="ti ti-shield-check text-brand-500"></i> ${getUserScopeLabel()}</p>
+        </div>
+        ${(currentRole==='supervisor' || currentRole==='ho_team') ? `
+          <button class="btn inline-flex items-center justify-center gap-2 bg-brand-500 text-white font-bold text-xs px-4 py-3 rounded-xl hover:bg-brand-600 active:scale-95 transition shadow-modern-sm" onclick="navigate('raise')">
+            <i class="ti ti-plus"></i> Raise Issue
+          </button>` : ''
+        }
+      </div>
+
+      <!-- Live Interactive Filter Grid -->
+      <div class="bg-white rounded-2xl border border-neutral-200/60 p-4 shadow-modern-sm">
+        <p class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-2.5">Segment View Matrix</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-bold text-neutral-700" onchange="setDashFilter('locId', this.value)">
+            <option value="">All Locations</option>
+            ${accLocs.map(l=>`<option value="${l.id}" ${dashFilters.locId===l.id?'selected':''}>${l.name}</option>`).join('')}
+          </select>
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-bold text-neutral-700" onchange="setDashFilter('projId', this.value)" ${!dashFilters.locId?'disabled':''}>
+            <option value="">All Projects</option>
+            ${projOptions.map(p=>`<option value="${p.id}" ${dashFilters.projId===p.id?'selected':''}>${p.name}</option>`).join('')}
+          </select>
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-bold text-neutral-700" onchange="setDashFilter('towerId', this.value)" ${!dashFilters.projId?'disabled':''}>
+            <option value="">All Towers</option>
+            ${towerOptions.map(t=>`<option value="${t.id}" ${dashFilters.towerId===t.id?'selected':''}>${t.name}</option>`).join('')}
+          </select>
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-bold text-neutral-700" onchange="setDashFilter('severity', this.value)">
+            <option value="">All Severities</option>
+            <option value="critical" ${dashFilters.severity==='critical'?'selected':''}>Critical</option>
+            <option value="major" ${dashFilters.severity==='major'?'selected':''}>Major</option>
+            <option value="minor" ${dashFilters.severity==='minor'?'selected':''}>Minor</option>
+          </select>
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-bold text-neutral-700 col-span-2 sm:col-span-1" onchange="setDashFilter('status', this.value)">
+            <option value="">All Statuses</option>
+            <option value="open" ${dashFilters.status==='open'?'selected':''}>Open</option>
+            <option value="assigned" ${dashFilters.status==='assigned'?'selected':''}>Assigned</option>
+            <option value="pending_approval" ${dashFilters.status==='pending_approval'?'selected':''}>Pending Approval</option>
+            <option value="closed" ${dashFilters.status==='closed'?'selected':''}>Closed</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Statistics Block -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 flex flex-col gap-1 shadow-modern-sm">
+          <span class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">Total Audit Issues</span>
+          <span class="text-2xl font-extrabold text-neutral-800 leading-none my-1">${total}</span>
+          <span class="text-[10px] text-neutral-400 font-semibold">Tracked in live scope</span>
+        </div>
+        <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 flex flex-col gap-1 shadow-modern-sm border-l-4 border-l-amber-500">
+          <span class="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Unresolved / Open</span>
+          <span class="text-2xl font-extrabold text-amber-500 leading-none my-1">${counts.open}</span>
+          <span class="text-[10px] text-neutral-400 font-semibold">${counts.assigned} assigned to partners</span>
+        </div>
+        <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 flex flex-col gap-1 shadow-modern-sm border-l-4 border-l-purple-500">
+          <span class="text-[10px] font-bold text-purple-600 uppercase tracking-wider">Pending QA Audits</span>
+          <span class="text-2xl font-extrabold text-purple-600 leading-none my-1">${counts.pending_approval}</span>
+          <span class="text-[10px] text-neutral-400 font-semibold">Awaiting supervisor closure</span>
+        </div>
+        <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 flex flex-col gap-1 shadow-modern-sm border-l-4 border-l-emerald-500">
+          <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Closed & Rectified</span>
+          <span class="text-2xl font-extrabold text-emerald-600 leading-none my-1">${counts.closed}</span>
+          <span class="text-[10px] text-neutral-400 font-semibold">Resolution validated</span>
+        </div>
+      </div>
+
+      <!-- Split Screen Layout for Recent Data vs Visual Ratios -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        
+        <!-- Live Audited Data Stream -->
+        <div class="bg-white border border-neutral-200/60 rounded-2xl shadow-modern-sm overflow-hidden lg:col-span-2">
+          <div class="px-4 py-3 border-b border-neutral-100 flex justify-between items-center bg-neutral-50/50">
+            <h3 class="font-bold text-neutral-800 text-xs uppercase tracking-wider">Recent Audit Registry</h3>
+            <button class="text-xs font-bold text-brand-500 hover:underline" onclick="navigate('issues')">View Registry</button>
+          </div>
+          <div class="overflow-x-auto">
+            <!-- Mobile Friendly Flex Stream -->
+            <div class="block sm:hidden divide-y divide-neutral-100">
+              ${allIssues.slice(0, 5).map(i => `
+                <div class="p-4 hover:bg-neutral-50 active:bg-neutral-150 transition cursor-pointer flex justify-between items-center" onclick="showIssue('${i.id}')">
+                  <div class="flex flex-col gap-1">
+                    <span class="font-extrabold text-brand-500 text-xs">${i.id} · ${i.type}</span>
+                    <span class="text-[10px] text-neutral-500 font-bold">${towerName(i.towerId)} · ${i.floor} · Unit ${i.unit}</span>
+                  </div>
+                  <div class="flex flex-col items-end gap-1 shrink-0">
+                    ${sevHtml(i.severity)}
+                    ${stHtml(i.status)}
+                  </div>
+                </div>
+              `).join('')}
+              ${allIssues.length === 0 ? `
+                <div class="text-center py-10 text-neutral-400">No matching audit points.</div>` : ''
+              }
+            </div>
+
+            <!-- Desktop View Table -->
+            <table class="w-full text-left text-xs hidden sm:table">
+              <thead class="bg-neutral-50/50 text-neutral-400 font-bold uppercase tracking-wider text-[9px] border-b border-neutral-100">
+                <tr>
+                  <th class="px-5 py-3">ID</th>
+                  <th class="px-5 py-3">Location Matrix</th>
+                  <th class="px-5 py-3">Category</th>
+                  <th class="px-5 py-3">Severity</th>
+                  <th class="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-100">
+                ${allIssues.slice(0, 5).map(i => `
+                  <tr class="hover:bg-neutral-50/75 cursor-pointer transition" onclick="showIssue('${i.id}')">
+                    <td class="px-5 py-4 font-bold text-brand-500">${i.id}</td>
+                    <td class="px-5 py-4">
+                      <div class="font-bold text-neutral-700">${towerName(i.towerId)}</div>
+                      <div class="text-[10px] text-neutral-400 font-semibold">${i.floor} · Unit ${i.unit}</div>
+                    </td>
+                    <td class="px-5 py-4 font-semibold text-neutral-600">${i.type}</td>
+                    <td class="px-5 py-4">${sevHtml(i.severity)}</td>
+                    <td class="px-5 py-4">${stHtml(i.status)}</td>
+                  </tr>
+                `).join('')}
+                ${allIssues.length === 0 ? `
+                  <tr>
+                    <td colspan="5" class="text-center py-10 text-neutral-400">
+                      <i class="ti ti-clipboard-x text-3xl"></i>
+                      <p class="mt-2 font-medium">No matching audit points detected.</p>
+                    </td>
+                  </tr>` : ''
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Metric Distribution Cards -->
+        <div class="flex flex-col gap-4">
+          <div class="bg-white border border-neutral-200/60 rounded-2xl p-5 shadow-modern-sm">
+            <h4 class="text-xs font-bold text-neutral-700 uppercase tracking-wider mb-4 border-b border-neutral-50 pb-2">Severity Ratio</h4>
+            <div class="flex flex-col gap-3.5">
+              ${[['Critical', counts.critical, '#ef4444'], ['Major', counts.major, '#f59e0b'], ['Minor', counts.minor, '#3b82f6']].map(([label, val, color]) => {
+                const pct = total ? Math.round((val / total) * 100) : 0;
+                return `
+                  <div class="text-xs">
+                    <div class="flex justify-between items-center font-bold mb-1 text-neutral-600 text-[11px]">
+                      <span>${label}</span>
+                      <span>${val} (${pct}%)</span>
+                    </div>
+                    <div class="w-full bg-neutral-100 rounded-full h-2 overflow-hidden">
+                      <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${color}"></div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="bg-white border border-neutral-200/60 rounded-2xl p-5 shadow-modern-sm">
+            <h4 class="text-xs font-bold text-neutral-700 uppercase tracking-wider mb-4 border-b border-neutral-50 pb-2">Audit Status Profile</h4>
+            <div class="flex flex-col gap-3.5">
+              ${[['Open', counts.open, '#f59e0b'], ['Assigned', counts.assigned, '#3b82f6'], ['Pending', counts.pending_approval, '#a855f7'], ['Closed', counts.closed, '#10b981']].map(([label, val, color]) => {
+                const pct = total ? Math.round((val / total) * 100) : 0;
+                return `
+                  <div class="text-xs">
+                    <div class="flex justify-between items-center font-bold mb-1 text-neutral-600 text-[11px]">
+                      <span>${label}</span>
+                      <span>${val} (${pct}%)</span>
+                    </div>
+                    <div class="w-full bg-neutral-100 rounded-full h-2 overflow-hidden">
+                      <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${color}"></div>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>`;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 2. RAISE ISSUE VIEW CONTROLLER (WITH INTEGRATED DYNAMIC BLUEPRINT UNIT SELECTOR)
+// ──────────────────────────────────────────────────────────────────────────────
+let raiseForm = { locId: '', projId: '', towerId: '', floor: '', unit: '', type: '', severity: 'critical', exactLoc: '', desc: '', base64Photo: '' };
+let raiseErrors = {};
+
+function renderRaiseView() {
+  const accLocs = getAccessibleLocations();
+  const projOptions = raiseForm.locId ? DB.projects.filter(p=>p.locId===raiseForm.locId && getAccessibleProjects().map(x=>x.id).includes(p.id)) : getAccessibleProjects();
+  const towerOptions = raiseForm.projId ? DB.towers.filter(t=>t.projId===raiseForm.projId && getAccessibleTowers().map(x=>x.id).includes(t.id)) : getAccessibleTowers();
+
+  // Blueprint Unit Grid generation variables based on selected floor numerical
+  let floorNum = raiseForm.floor ? raiseForm.floor.replace('Floor ', '') : '1';
+
+  return `
+    <div class="flex flex-col gap-5 max-w-2xl mx-auto">
+      <div>
+        <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Raise Audit Point</h2>
+        <p class="text-xs text-neutral-400 font-semibold mt-0.5"><i class="ti ti-shield-check text-brand-500"></i> Registering quality/safety issues under secure ${roleLabel(currentRole)} clearances.</p>
+      </div>
+
+      <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 sm:p-6 shadow-modern-sm flex flex-col gap-5">
+        
+        <!-- Location Specific Cascades -->
+        <div>
+          <p class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider border-b border-neutral-50 pb-2 mb-4">Location Matrix</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Location <span class="text-red-500">*</span></label>
+              <select class="bg-neutral-50 border ${raiseErrors.locId?'border-red-400':'border-neutral-200'} rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-semibold text-neutral-700 h-11" onchange="updateRaiseField('locId', this.value)">
+                <option value="">Select Location</option>
+                ${accLocs.map(l=>`<option value="${l.id}" ${raiseForm.locId===l.id?'selected':''}>${l.name}</option>`).join('')}
+              </select>
+              ${raiseErrors.locId ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.locId}</span>`:''}
+            </div>
+
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Project <span class="text-red-500">*</span></label>
+              <select class="bg-neutral-50 border ${raiseErrors.projId?'border-red-400':'border-neutral-200'} rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-semibold text-neutral-700 h-11" onchange="updateRaiseField('projId', this.value)" ${!raiseForm.locId?'disabled':''}>
+                <option value="">Select Project</option>
+                ${projOptions.map(p=>`<option value="${p.id}" ${raiseForm.projId===p.id?'selected':''}>${p.name}</option>`).join('')}
+              </select>
+              ${raiseErrors.projId ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.projId}</span>`:''}
+            </div>
+
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Tower <span class="text-red-500">*</span></label>
+              <select class="bg-neutral-50 border ${raiseErrors.towerId?'border-red-400':'border-neutral-200'} rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-semibold text-neutral-700 h-11" onchange="updateRaiseField('towerId', this.value)" ${!raiseForm.projId?'disabled':''}>
+                <option value="">Select Tower</option>
+                ${towerOptions.map(t=>`<option value="${t.id}" ${raiseForm.towerId===t.id?'selected':''}>${t.name}</option>`).join('')}
+              </select>
+              ${raiseErrors.towerId ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.towerId}</span>`:''}
+            </div>
+
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Floor Level <span class="text-red-500">*</span></label>
+              <select class="bg-neutral-50 border ${raiseErrors.floor?'border-red-400':'border-neutral-200'} rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-semibold text-neutral-700 h-11" onchange="updateRaiseField('floor', this.value)">
+                <option value="">Select Floor</option>
+                ${Array.from({length:20}, (_,i)=>`<option value="Floor ${i+1}" ${raiseForm.floor===`Floor ${i+1}`?'selected':''}>Floor ${i+1}</option>`).join('')}
+              </select>
+              ${raiseErrors.floor ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.floor}</span>`:''}
+            </div>
+
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Unit Number <span class="text-red-500">*</span></label>
+              <input type="text" id="raiseUnitInput" class="bg-neutral-50 border ${raiseErrors.unit?'border-red-400':'border-neutral-200'} rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition font-semibold text-neutral-700 h-11" placeholder="e.g. 802" value="${raiseForm.unit}" oninput="updateRaiseField('unit', this.value)">
+              ${raiseErrors.unit ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.unit}</span>`:''}
+            </div>
+
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Issue Type Category <span class="text-red-500">*</span></label>
+              <select class="bg-neutral-50 border ${raiseErrors.type?'border-red-400':'border-neutral-200'} rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition cursor-pointer font-semibold text-neutral-700 h-11" onchange="updateRaiseField('type', this.value)">
+                <option value="">Select Category</option>
+                ${['Plastering','Plumbing','Electrical','Tiling','Waterproofing','Concrete','Painting','Carpentry','Other'].map(t=>`<option value="${t}" ${raiseForm.type===t?'selected':''}>${t}</option>`).join('')}
+              </select>
+              ${raiseErrors.type ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.type}</span>`:''}
+            </div>
+
+            <!-- Blueprint Unit Plate Selector Module -->
+            <div class="col-span-1 sm:col-span-2 bg-neutral-50 p-4 rounded-2xl border border-neutral-200/60 mt-1">
+              <span class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-2.5"><i class="ti ti-map"></i> Blueprint Floor Plate (Select Unit Pin)</span>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                ${[1,2,3,4,5,6].map(u => {
+                  const unitStr = `${floorNum}0${u}`;
+                  const isSelected = raiseForm.unit === unitStr;
+                  return `
+                    <button type="button" class="py-2.5 rounded-xl font-extrabold text-xs border transition-all duration-200 active:scale-95 ${
+                      isSelected ? 'bg-brand-500 text-white border-brand-500 shadow-modern-sm' : 'bg-white text-neutral-600 hover:bg-brand-50 border-neutral-200'
+                    }" onclick="selectBlueprintUnit('${unitStr}')">
+                      ${unitStr}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <p class="text-[9px] text-neutral-400 font-semibold mt-2.5">Selecting a layout pin auto-fills the Unit Input registry.</p>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Issue Description Specific Elements -->
+        <div>
+          <p class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider border-b border-neutral-50 pb-2 mb-4">Detailed Specifications</p>
+          <div class="flex flex-col gap-4">
+            
+            <div class="flex flex-col gap-2 text-xs">
+              <label class="font-bold text-neutral-600">Severity Assessment <span class="text-red-500">*</span></label>
+              <div class="flex flex-wrap gap-3">
+                ${['critical','major','minor'].map(s => `
+                  <label class="flex items-center gap-2 cursor-pointer font-bold text-neutral-600 bg-neutral-50 border rounded-xl px-4 py-2.5 hover:bg-neutral-100 transition active:scale-95">
+                    <input type="radio" name="severity" value="${s}" ${raiseForm.severity===s?'checked':''} class="w-4 h-4 accent-brand-500" onchange="updateRaiseField('severity', this.value)">
+                    ${sevHtml(s)}
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Exact Spatial Location <span class="text-red-500">*</span></label>
+              <input type="text" class="bg-neutral-50 border ${raiseErrors.exactLoc?'border-red-400':'border-neutral-200'} rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition h-11" placeholder="e.g. Northeast structural column base, Unit 802 bathroom core" value="${raiseForm.exactLoc}" oninput="updateRaiseField('exactLoc', this.value)">
+              ${raiseErrors.exactLoc ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.exactLoc}</span>`:''}
+            </div>
+
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Detailed Diagnostic Description <span class="text-red-500">*</span></label>
+              <textarea class="bg-neutral-50 border ${raiseErrors.desc?'border-red-400':'border-neutral-200'} rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition" rows="3" placeholder="Provide full engineering details regarding visual symptoms, estimated scope of deformation or damage..." oninput="updateRaiseField('desc', this.value)">${raiseForm.desc}</textarea>
+              ${raiseErrors.desc ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.desc}</span>`:''}
+            </div>
+
+            <!-- Photo Base64 File Uploader -->
+            <div class="flex flex-col gap-1.5 text-xs">
+              <label class="font-bold text-neutral-600">Audit Documentation Image <span class="text-red-500">*</span></label>
+              <div id="dropZone" class="border-2 border-dashed border-neutral-200 rounded-2xl p-6 text-center hover:border-brand-500 hover:bg-neutral-50/50 cursor-pointer transition flex flex-col items-center justify-center gap-2">
+                <input type="file" id="fileUploadInput" class="hidden" accept="image/*" onchange="handleRaisePhoto(this)">
+                <i class="ti ti-camera text-3xl text-neutral-400"></i>
+                <span class="font-bold text-neutral-600 text-xs">Drag/Drop or tap to snap diagnostic photo</span>
+                <span class="text-[10px] text-neutral-400 font-medium">PNG, JPG, or WEBP supported</span>
+              </div>
+              ${raiseForm.base64Photo ? `
+                <div class="mt-3 relative self-start group">
+                  <img src="${raiseForm.base64Photo}" class="h-28 rounded-xl border border-neutral-200 object-cover shadow-modern-sm" />
+                  <button onclick="removeUploadedRaisePhoto()" class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1.5 border-2 border-white shadow-modern-sm hover:bg-red-600 transition active:scale-90">
+                    <i class="ti ti-x text-xs font-extrabold leading-none"></i>
+                  </button>
+                </div>` : ''
+              }
+              ${raiseErrors.photo ? `<span class="text-[10px] font-semibold text-red-500 mt-0.5">${raiseErrors.photo}</span>`:''}
+            </div>
+
+          </div>
+        </div>
+
+        <div class="flex gap-2 justify-end border-t border-neutral-100 pt-4 mt-2">
+          <button class="btn bg-neutral-100 hover:bg-neutral-200 active:scale-95 text-neutral-700 font-bold text-xs px-5 py-3 rounded-xl transition" onclick="resetRaiseForm()">Clear</button>
+          <button class="btn bg-brand-500 hover:bg-brand-600 active:scale-95 text-white font-bold text-xs px-5 py-3 rounded-xl transition shadow-modern-sm" onclick="submitNewIssue()">Submit Issue</button>
+        </div>
+
+      </div>
+    </div>`;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 3. COMPREHENSIVE ISSUES REGISTRY VIEW WITH LIVE INSTANT TEXT SEARCH
+// ──────────────────────────────────────────────────────────────────────────────
+let issueFilters = { locId: '', projId: '', towerId: '', severity: '', status: '', search: '' };
+
+function renderIssuesListView() {
+  const accLocs = getAccessibleLocations();
+  const accProjs = getAccessibleProjects();
+  const accTowers = getAccessibleTowers();
+  const filtered = getFilteredIssues(issueFilters);
+
+  const projOpts = issueFilters.locId ? DB.projects.filter(p=>p.locId===issueFilters.locId) : accProjs;
+  const towOpts = issueFilters.projId ? DB.towers.filter(t=>t.projId===issueFilters.projId) : accTowers;
+
+  return `
+    <div class="flex flex-col gap-5">
+      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Defect Register</h2>
+          <p class="text-xs text-neutral-400 font-medium mt-0.5">Audit points filtered in your active authorization perimeter.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="btn inline-flex items-center justify-center gap-2 bg-neutral-100 hover:bg-neutral-200 active:scale-95 text-neutral-700 font-bold text-xs px-4 py-3 rounded-xl transition border border-neutral-200" onclick="showPDFExportDialog()">
+            <i class="ti ti-download text-sm"></i> Export
+          </button>
+          ${(currentRole==='supervisor' || currentRole==='ho_team') ? `
+            <button class="btn inline-flex items-center justify-center gap-2 bg-brand-500 text-white font-bold text-xs px-4 py-3 rounded-xl hover:bg-brand-600 active:scale-95 transition shadow-modern-sm" onclick="navigate('raise')">
+              <i class="ti ti-plus"></i> Raise Issue
+            </button>` : ''
+          }
+        </div>
+      </div>
+
+      <!-- Advanced Filtering & Instant Text Search Matrix -->
+      <div class="bg-white border border-neutral-200/60 p-4 rounded-2xl shadow-modern-sm flex flex-col gap-3">
+        <div class="flex flex-col md:flex-row gap-3">
+          <!-- Text Search Box -->
+          <div class="flex-1 relative">
+            <i class="ti ti-search absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-sm"></i>
+            <input type="text" id="issueQueryInput" class="w-full bg-neutral-50 border border-neutral-200 rounded-xl pl-10 pr-4 py-3 text-xs outline-none focus:border-brand-500 transition font-medium h-11" placeholder="Search ID, unit, category or descriptions..." value="${issueFilters.search}" oninput="executeLiveSearch(this.value)">
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3.5 cursor-pointer outline-none focus:border-brand-500 transition font-bold text-neutral-700" onchange="setIssueFilter('locId', this.value)">
+            <option value="">All Locations</option>
+            ${accLocs.map(l=>`<option value="${l.id}" ${issueFilters.locId===l.id?'selected':''}>${l.name}</option>`).join('')}
+          </select>
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3.5 cursor-pointer outline-none focus:border-brand-500 transition font-bold text-neutral-700" onchange="setIssueFilter('projId', this.value)" ${!issueFilters.locId?'disabled':''}>
+            <option value="">All Projects</option>
+            ${projOpts.map(p=>`<option value="${p.id}" ${issueFilters.projId===p.id?'selected':''}>${p.name}</option>`).join('')}
+          </select>
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3.5 cursor-pointer outline-none focus:border-brand-500 transition font-bold text-neutral-700" onchange="setIssueFilter('towerId', this.value)" ${!issueFilters.projId?'disabled':''}>
+            <option value="">All Towers</option>
+            ${towOpts.map(t=>`<option value="${t.id}" ${issueFilters.towerId===t.id?'selected':''}>${t.name}</option>`).join('')}
+          </select>
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3.5 cursor-pointer outline-none focus:border-brand-500 transition font-bold text-neutral-700" onchange="setIssueFilter('severity', this.value)">
+            <option value="">All Severities</option>
+            <option value="critical" ${issueFilters.severity==='critical'?'selected':''}>Critical</option>
+            <option value="major" ${issueFilters.severity==='major'?'selected':''}>Major</option>
+            <option value="minor" ${issueFilters.severity==='minor'?'selected':''}>Minor</option>
+          </select>
+          <select class="fsel text-xs bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-3.5 cursor-pointer outline-none focus:border-brand-500 transition font-bold text-neutral-700 col-span-2 sm:col-span-1" onchange="setIssueFilter('status', this.value)">
+            <option value="">All Statuses</option>
+            <option value="open" ${issueFilters.status==='open'?'selected':''}>Open</option>
+            <option value="assigned" ${issueFilters.status==='assigned'?'selected':''}>Assigned</option>
+            <option value="pending_approval" ${issueFilters.status==='pending_approval'?'selected':''}>Pending Approval</option>
+            <option value="closed" ${issueFilters.status==='closed'?'selected':''}>Closed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-xs text-neutral-400 font-semibold">
+        <span>${filtered.length} documented points matching parameters</span>
+        ${(issueFilters.locId || issueFilters.projId || issueFilters.towerId || issueFilters.severity || issueFilters.status || issueFilters.search) ? `
+          <button class="text-brand-500 hover:underline flex items-center gap-1 cursor-pointer font-bold" onclick="clearIssueFilters()"><i class="ti ti-x text-sm"></i> Clear Filters</button>
+        ` : ''}
+      </div>
+
+      <!-- Registry Data Matrix -->
+      <div class="bg-white border border-neutral-200/60 rounded-2xl overflow-hidden shadow-modern-sm">
+        
+        <!-- Mobile Stream view -->
+        <div class="block sm:hidden divide-y divide-neutral-100">
+          ${filtered.map(i => `
+            <div class="p-4 hover:bg-neutral-50 active:bg-neutral-100 transition cursor-pointer flex justify-between items-center" onclick="showIssue('${i.id}')">
+              <div class="flex flex-col gap-1 pr-4">
+                <span class="font-extrabold text-brand-500 text-xs">${i.id} · ${i.type}</span>
+                <span class="text-[10px] text-neutral-500 font-bold">${towerName(i.towerId)} · ${i.floor} · Unit ${i.unit}</span>
+                ${i.assignedTo ? `<span class="text-[9px] text-neutral-400 font-medium">Assigned: ${userName(i.assignedTo)}</span>` : ''}
+              </div>
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                ${sevHtml(i.severity)}
+                ${stHtml(i.status)}
+              </div>
+            </div>
+          `).join('')}
+          ${filtered.length === 0 ? `
+            <div class="text-center py-12 text-neutral-400 font-semibold">No results matches configuration parameters.</div>` : ''
+          }
+        </div>
+
+        <!-- Desktop Grid View -->
+        <div class="overflow-x-auto hidden sm:block">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-neutral-50/50 text-neutral-400 font-bold uppercase tracking-wider text-[9px] border-b border-neutral-100">
+              <tr>
+                <th class="px-5 py-3">ID</th>
+                <th class="px-5 py-3">General Location</th>
+                <th class="px-5 py-3">Construct Matrix</th>
+                <th class="px-5 py-3">Classification</th>
+                <th class="px-5 py-3">Severity</th>
+                <th class="px-5 py-3">Status</th>
+                <th class="px-5 py-3">Subcontract Partner</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100">
+              ${filtered.map(i => `
+                <tr class="hover:bg-neutral-50/75 cursor-pointer transition" onclick="showIssue('${i.id}')">
+                  <td class="px-5 py-4 font-bold text-brand-500">${i.id}</td>
+                  <td class="px-5 py-4">
+                    <div class="font-bold text-neutral-700">${locName(i.locId)}</div>
+                    <div class="text-[10px] text-neutral-400 font-semibold">${projName(i.projId)}</div>
+                  </td>
+                  <td class="px-5 py-4">
+                    <div class="font-bold text-neutral-700">${towerName(i.towerId)}</div>
+                    <div class="text-[10px] text-neutral-400 font-semibold">${i.floor} · Unit ${i.unit}</div>
+                  </td>
+                  <td class="px-5 py-4 font-semibold text-neutral-600">${i.type}</td>
+                  <td class="px-5 py-4">${sevHtml(i.severity)}</td>
+                  <td class="px-5 py-4">${stHtml(i.status)}</td>
+                  <td class="px-5 py-4 font-bold text-neutral-500">${i.assignedTo ? userName(i.assignedTo) : '—'}</td>
+                </tr>
+              `).join('')}
+              ${filtered.length === 0 ? `
+                <tr>
+                  <td colspan="7" class="text-center py-12 text-neutral-400">
+                    <i class="ti ti-alert-triangle text-3xl mb-1"></i>
+                    <p class="font-medium">No results matches current operational parameters.</p>
+                  </td>
+                </tr>` : ''
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 3.5 QUALITY CHECKLISTS & INSPECTIONS COMPONENT
+// ──────────────────────────────────────────────────────────────────────────────
+let checklistWizard = {
+  active: false,
+  templateKey: '',
+  locId: '',
+  projId: '',
+  towerId: '',
+  floor: 'Floor 1',
+  unit: '101',
+  items: []
+};
+
+function renderChecklistsView() {
+  const inspections = DB.inspections || [];
+  const accLocs = getAccessibleLocations();
+  const accProjs = getAccessibleProjects();
+  const accTowers = getAccessibleTowers();
+
+  if (checklistWizard.active) {
+    const template = CHECKLIST_TEMPLATES[checklistWizard.templateKey];
+    const projOptions = checklistWizard.locId ? DB.projects.filter(p=>p.locId===checklistWizard.locId) : accProjs;
+    const towerOptions = checklistWizard.projId ? DB.towers.filter(t=>t.projId===checklistWizard.projId) : accTowers;
+    let floorNum = checklistWizard.floor ? checklistWizard.floor.replace('Floor ', '') : '1';
+
+    return `
+      <div class="flex flex-col gap-5 max-w-2xl mx-auto">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-xl font-bold text-neutral-900 tracking-tight">New Inspection</h2>
+            <p class="text-xs text-neutral-400 font-bold mt-0.5">Template: <span class="text-brand-500">${template.title}</span></p>
+          </div>
+          <button class="btn bg-neutral-100 hover:bg-neutral-200 active:scale-95 text-neutral-700 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer" onclick="cancelInspectionWizard()">
+            Cancel
+          </button>
+        </div>
+
+        <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 sm:p-6 shadow-modern-sm flex flex-col gap-5">
+          <!-- Setup Details -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div class="flex flex-col gap-1.5">
+              <label class="font-bold text-neutral-600">Location</label>
+              <select class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 cursor-pointer outline-none font-semibold text-neutral-700 h-11" onchange="updateWizardField('locId', this.value)">
+                <option value="">Select Location</option>
+                ${accLocs.map(l=>`<option value="${l.id}" ${checklistWizard.locId===l.id?'selected':''}>${l.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="font-bold text-neutral-600">Project</label>
+              <select class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 cursor-pointer outline-none font-semibold text-neutral-700 h-11" onchange="updateWizardField('projId', this.value)" ${!checklistWizard.locId?'disabled':''}>
+                <option value="">Select Project</option>
+                ${projOptions.map(p=>`<option value="${p.id}" ${checklistWizard.projId===p.id?'selected':''}>${p.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="font-bold text-neutral-600">Tower</label>
+              <select class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 cursor-pointer outline-none font-semibold text-neutral-700 h-11" onchange="updateWizardField('towerId', this.value)" ${!checklistWizard.projId?'disabled':''}>
+                <option value="">Select Tower</option>
+                ${towerOptions.map(t=>`<option value="${t.id}" ${checklistWizard.towerId===t.id?'selected':''}>${t.name}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label class="font-bold text-neutral-600">Floor Level</label>
+              <select class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 cursor-pointer outline-none font-semibold text-neutral-700 h-11" onchange="updateWizardField('floor', this.value)">
+                ${Array.from({length:20}, (_,i)=>`<option value="Floor ${i+1}" ${checklistWizard.floor===`Floor ${i+1}`?'selected':''}>Floor ${i+1}</option>`).join('')}
+              </select>
+            </div>
+            
+            <div class="flex flex-col gap-1.5 sm:col-span-2">
+              <label class="font-bold text-neutral-600">Unit ID</label>
+              <input type="text" id="wizardUnitInput" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 outline-none font-semibold text-neutral-700 h-11" placeholder="e.g. 802" value="${checklistWizard.unit}">
+              
+              <div class="bg-neutral-50 p-3 rounded-2xl border border-neutral-200/60 mt-1">
+                <span class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider block mb-2">Blueprint Floor Select Unit Plate</span>
+                <div class="grid grid-cols-6 gap-2">
+                  ${[1,2,3,4,5,6].map(u => {
+                    const unitStr = `${floorNum}0${u}`;
+                    const isSelected = checklistWizard.unit === unitStr;
+                    return `
+                      <button type="button" class="py-2 rounded-xl font-extrabold text-[10px] border transition-all duration-200 active:scale-95 ${
+                        isSelected ? 'bg-brand-500 text-white border-brand-500 shadow-modern-sm' : 'bg-white text-neutral-600 hover:bg-brand-50 border-neutral-200'
+                      }" onclick="selectWizardUnit('${unitStr}')">
+                        ${unitStr}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Inspection Audit Checkboxes -->
+          <div>
+            <p class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider border-b border-neutral-50 pb-2 mb-4">Inspection Items</p>
+            <div class="flex flex-col gap-3">
+              ${checklistWizard.items.map((item, idx) => `
+                <div class="p-3 border border-neutral-200/60 rounded-2xl bg-neutral-50/50 flex flex-col gap-2">
+                  <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                    <span class="text-xs font-bold text-neutral-700 leading-snug flex-1">${idx + 1}. ${item.text}</span>
+                    <div class="flex gap-1 shrink-0 h-9">
+                      <button class="px-3.5 py-1 text-[10px] font-extrabold rounded-xl border transition active:scale-90 ${
+                        item.status === 'pass' ? 'bg-emerald-500 text-white border-emerald-500 shadow-modern-sm' : 'bg-white text-neutral-500 border-neutral-200 hover:bg-neutral-100'
+                      }" onclick="setWizardItemStatus(${idx}, 'pass')"><i class="ti ti-check"></i> Pass</button>
+                      <button class="px-3.5 py-1 text-[10px] font-extrabold rounded-xl border transition active:scale-90 ${
+                        item.status === 'fail' ? 'bg-red-500 text-white border-red-500 shadow-modern-sm' : 'bg-white text-neutral-500 border-neutral-200 hover:bg-neutral-100'
+                      }" onclick="setWizardItemStatus(${idx}, 'fail')"><i class="ti ti-x"></i> Fail</button>
+                      <button class="px-3.5 py-1 text-[10px] font-extrabold rounded-xl border transition active:scale-90 ${
+                        item.status === 'na' ? 'bg-neutral-400 text-white border-neutral-400 shadow-modern-sm' : 'bg-white text-neutral-500 border-neutral-200 hover:bg-neutral-100'
+                      }" onclick="setWizardItemStatus(${idx}, 'na')">N/A</button>
+                    </div>
+                  </div>
+                  
+                  ${item.status === 'fail' ? `
+                    <div class="mt-1 flex flex-col gap-1 text-xs">
+                      <label class="font-bold text-red-600">Specify Defect Deficiencies <span class="text-red-500">*</span></label>
+                      <input type="text" id="fail_desc_${idx}" class="bg-white border border-red-300 rounded-xl px-3 py-2.5 outline-none focus:border-red-500 transition text-xs font-semibold h-10" placeholder="Describe the deficiency clearly..." value="${item.failDesc || ''}" oninput="updateWizardItemFailDesc(${idx}, this.value)">
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 border-t pt-4">
+            <button class="btn bg-neutral-100 hover:bg-neutral-200 active:scale-95 text-neutral-700 font-bold text-xs px-5 py-3 rounded-xl transition" onclick="cancelInspectionWizard()">Cancel</button>
+            <button class="btn bg-brand-500 hover:bg-brand-600 active:scale-95 text-white font-bold text-xs px-5 py-3 rounded-xl transition shadow-modern-sm" onclick="submitInspectionWizard()">Submit Audit</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // Render Checklists Landing View
+  return `
+    <div class="flex flex-col gap-5">
+      <div>
+        <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Inspections & Audits</h2>
+        <p class="text-xs text-neutral-400 font-medium mt-0.5">Run compliance tests on structure components to ensure defect-free handover.</p>
+      </div>
+
+      <!-- Start Inspections Cards Panel Grid -->
+      ${currentRole !== 'management' ? `
+      <div>
+        <h3 class="text-[10px] font-bold text-neutral-400 uppercase tracking-wider mb-2.5">Run New Standardized Audit</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          ${Object.entries(CHECKLIST_TEMPLATES).map(([key, template]) => `
+            <div class="bg-white border border-neutral-200 rounded-2xl p-5 shadow-modern-sm flex flex-col justify-between gap-4 hover:border-brand-300 transition">
+              <div>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-brand-50 text-brand-600 mb-2 border border-brand-100 uppercase tracking-wider">${template.type}</span>
+                <h4 class="font-bold text-neutral-800 text-sm leading-snug">${template.title}</h4>
+                <p class="text-[11px] text-neutral-400 font-semibold mt-1.5">${template.items.length} compliance checkpoints.</p>
+              </div>
+              <button class="btn bg-brand-500 hover:bg-brand-600 active:scale-95 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl transition text-center shadow-modern-sm cursor-pointer" onclick="startInspectionWizard('${key}')">
+                Begin Audit
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      ` : ''}
+
+      <!-- Completed Audits Register -->
+      <div class="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-modern-sm">
+        <div class="px-4 py-3 border-b border-neutral-100 bg-neutral-50/50">
+          <h3 class="font-bold text-neutral-800 text-xs uppercase tracking-wider">Completed Audit Records</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <!-- Mobile Friendly Flex Stream -->
+          <div class="block sm:hidden divide-y divide-neutral-100">
+            ${inspections.map(insp => {
+              const statusBadge = insp.status === 'Passed' ? 
+                `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold border bg-emerald-50 text-emerald-700 border-emerald-100">PASSED</span>` :
+                `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-extrabold border bg-red-50 text-red-700 border-red-150">FAILED</span>`;
+              return `
+                <div class="p-4 hover:bg-neutral-50 active:bg-neutral-100 transition cursor-pointer flex justify-between items-center" onclick="showInspectionDetails('${insp.id}')">
+                  <div class="flex flex-col gap-1">
+                    <span class="font-bold text-neutral-800 text-xs">${insp.title}</span>
+                    <span class="text-[10px] text-neutral-400 font-semibold">${towerName(insp.towerId)} · ${insp.floor} · Unit ${insp.unit}</span>
+                    <span class="text-[9px] text-neutral-400 font-semibold">By ${insp.completedBy} on ${insp.completedOn}</span>
+                  </div>
+                  <div class="flex flex-col items-end gap-1.5 shrink-0">
+                    <span class="font-bold text-brand-500 text-[10px]">${insp.id}</span>
+                    ${statusBadge}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+            ${inspections.length === 0 ? `<div class="p-6 text-center text-neutral-400">No audits run.</div>` : ''}
+          </div>
+
+          <!-- Desktop Grid -->
+          <table class="w-full text-left text-xs hidden sm:table">
+            <thead class="bg-neutral-50/50 text-neutral-400 font-bold uppercase tracking-wider text-[9px] border-b border-neutral-100">
+              <tr>
+                <th class="px-5 py-3">Audit ID</th>
+                <th class="px-5 py-3">Audit Title</th>
+                <th class="px-5 py-3">Placement</th>
+                <th class="px-5 py-3">Auditor</th>
+                <th class="px-5 py-3">Execution Date</th>
+                <th class="px-5 py-3">Verification</th>
+                <th class="px-5 py-3">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100">
+              ${inspections.map(insp => {
+                const statusBadge = insp.status === 'Passed' ? 
+                  `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200">PASSED</span>` :
+                  `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-red-50 text-red-700 border-red-200">FAILED</span>`;
+                
+                return `
+                  <tr class="hover:bg-neutral-50/75 cursor-pointer transition" onclick="showInspectionDetails('${insp.id}')">
+                    <td class="px-5 py-4 font-bold text-brand-500">${insp.id}</td>
+                    <td class="px-5 py-4 font-bold text-neutral-700">${insp.title}</td>
+                    <td class="px-5 py-4">
+                      <div class="font-bold text-neutral-700">${towerName(insp.towerId)}</div>
+                      <div class="text-[10px] text-neutral-400 font-semibold">${insp.floor} · Unit ${insp.unit}</div>
+                    </td>
+                    <td class="px-5 py-4 text-neutral-500 font-bold">${insp.completedBy}</td>
+                    <td class="px-5 py-4 text-neutral-500 font-bold">${insp.completedOn}</td>
+                    <td class="px-5 py-4">${statusBadge}</td>
+                    <td class="px-5 py-4"><button class="text-brand-500 font-bold hover:underline">Inspect File</button></td>
+                  </tr>
+                `;
+              }).join('')}
+              ${inspections.length === 0 ? `
+                <tr>
+                  <td colspan="7" class="text-center py-12 text-neutral-400">
+                    <i class="ti ti-clipboard-x text-3xl mb-1"></i>
+                    <p class="font-medium">No completed inspections logged.</p>
+                  </td>
+                </tr>` : ''
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 4. QUALITY CONTROL DETAIL MODAL DIALOG
+// ──────────────────────────────────────────────────────────────────────────────
+function showIssue(id) {
+  const i = DB.issues.find(x=>x.id===id);
+  if (!i) return;
+
+  const canAssign = currentRole==='tower_incharge' && i.status==='open';
+  const canClose = currentRole==='responsible' && i.status==='assigned' && i.assignedTo===currentUser.id;
+  const canApprove = currentRole==='supervisor' && i.status==='pending_approval';
+
+  const issueImageHtml = i.base64Photo ? 
+    `<img src="${i.base64Photo}" class="w-full h-36 rounded-xl object-cover border border-neutral-200 shadow-modern-sm cursor-zoom-in" onclick="triggerPhotoEnlarge('${i.base64Photo}')" />` : 
+    getThumbnailMarkup(i.type);
+
+  const rectImageHtml = i.rectificationPhoto ? 
+    `<img src="${i.rectificationPhoto}" class="w-full h-36 rounded-xl object-cover border border-neutral-200 shadow-modern-sm cursor-zoom-in" onclick="triggerPhotoEnlarge('${i.rectificationPhoto}')" />` : 
+    getThumbnailMarkup('Pending', 'ti-hourglass-empty');
+
+  const historyHtml = (i.history || []).map(h => `
+    <div class="relative pl-6 pb-4 last:pb-0 border-l border-neutral-100 last:border-none">
+      <div class="absolute left-[-5px] top-1.5 w-2.5 h-2.5 rounded-full bg-brand-500 ring-4 ring-white"></div>
+      <div class="text-[10px] text-neutral-400 font-bold">${h.date} · ${h.user}</div>
+      <div class="font-extrabold text-neutral-700 text-xs mt-0.5">${h.action}</div>
+      ${h.comments ? `<div class="text-[11px] text-neutral-500 italic mt-1 bg-neutral-50 p-2 rounded-xl border">"${h.comments}"</div>` : ''}
+    </div>
+  `).join('');
+
+  const modalHtml = `
+    <div class="flex flex-col gap-4 text-xs">
+      <div class="flex flex-wrap gap-2 items-center">
+        ${sevHtml(i.severity)}
+        ${stHtml(i.status)}
+      </div>
+
+      <div class="grid grid-cols-2 gap-3.5 text-xs">
+        <div>
+          <span class="text-neutral-400 font-extrabold block uppercase text-[10px]">Target Complex</span>
+          <span class="font-bold text-neutral-700">${locName(i.locId)} / ${projName(i.projId)}</span>
+        </div>
+        <div>
+          <span class="text-neutral-400 font-extrabold block uppercase text-[10px]">Unit Placement</span>
+          <span class="font-bold text-neutral-700">${towerName(i.towerId)} · ${i.floor} · Unit ${i.unit}</span>
+        </div>
+        <div class="col-span-2">
+          <span class="text-neutral-400 font-extrabold block uppercase text-[10px]">Specific Defect Location</span>
+          <span class="font-bold text-neutral-700 bg-neutral-50 border p-2 rounded-xl block mt-1">${i.exactLoc}</span>
+        </div>
+      </div>
+
+      <div class="bg-neutral-50 border border-neutral-200/60 p-3.5 rounded-xl text-neutral-700 leading-relaxed font-semibold">
+        ${i.desc}
+      </div>
+
+      <!-- Live Image Matrix -->
+      <div class="grid grid-cols-2 gap-4 text-xs">
+        <div>
+          <span class="text-neutral-400 font-extrabold block uppercase text-[9px] mb-1.5">Primary Defect Evidence</span>
+          ${issueImageHtml}
+          <span class="text-[9px] text-neutral-400 block mt-1.5 font-semibold">Submitted: ${userName(i.raisedBy)}</span>
+        </div>
+        <div>
+          <span class="text-neutral-400 font-extrabold block uppercase text-[9px] mb-1.5">Rectification Evidence</span>
+          ${rectImageHtml}
+          ${i.hasRectPhoto ? `<span class="text-[9px] text-neutral-400 block mt-1.5 font-semibold">Cured: ${userName(i.assignedTo)}</span>` : ''}
+        </div>
+      </div>
+
+      <!-- Action Workflow Sections Contextual -->
+      ${canAssign ? `
+        <div class="border-t border-neutral-100 pt-4 flex flex-col gap-2.5">
+          <p class="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Assign Partner Subcontractor</p>
+          <div class="flex gap-2">
+            <select id="modalAssigneeSelect" class="flex-1 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-500 transition cursor-pointer font-semibold text-neutral-700 h-11">
+              ${DB.users.filter(u=>u.role==='responsible').map(u=>`<option value="${u.id}">${u.name} (${u.speciality || 'Civil'})</option>`).join('')}
+            </select>
+            <button class="btn bg-brand-500 hover:bg-brand-600 text-white font-bold px-4 rounded-xl transition shadow-modern-sm h-11 active:scale-95" onclick="assignIssue('${i.id}')">
+              Assign Partner
+            </button>
+          </div>
+        </div>` : ''
+      }
+
+      ${canClose ? `
+        <div class="border-t border-neutral-100 pt-4 flex flex-col gap-2.5">
+          <p class="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Submit Resolved Compliance Action</p>
+          <div class="flex flex-col gap-2.5">
+            <div class="flex flex-col gap-1.5">
+              <label class="font-bold text-neutral-600">Upload Rectification Photo</label>
+              <input type="file" id="modalRectPhotoInput" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 outline-none focus:border-brand-500" accept="image/*">
+            </div>
+            <textarea id="modalRemarks" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition font-semibold" rows="2" placeholder="Describe repair actions/methods applied..."></textarea>
+            <button class="btn bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition shadow-modern-sm active:scale-95 text-center" onclick="resolveIssue('${i.id}')">
+              Submit to QC Supervisor
+            </button>
+          </div>
+        </div>` : ''
+      }
+
+      ${canApprove ? `
+        <div class="border-t border-neutral-100 pt-4 flex flex-col gap-3">
+          <p class="text-[10px] font-extrabold text-neutral-400 uppercase tracking-wider">Validate Structural Compliance Audit</p>
+          <textarea id="modalReopenComments" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 outline-none focus:border-brand-500 transition font-semibold" rows="2" placeholder="Comments if rejecting or auditing failures..."></textarea>
+          <div class="flex gap-2">
+            <button class="btn flex-1 bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-bold py-3 rounded-xl transition active:scale-95 text-center" onclick="rejectClosure('${i.id}')">
+              Reject/Reopen
+            </button>
+            <button class="btn flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition shadow-modern-sm active:scale-95 text-center" onclick="approveClosure('${i.id}')">
+              Approve and Close
+            </button>
+          </div>
+        </div>` : ''
+      }
+
+      <!-- Process Audit History -->
+      <div class="border-t border-neutral-100 pt-4">
+        <span class="text-neutral-400 font-extrabold block uppercase text-[10px] mb-3">Audit Registry Timeline</span>
+        <div class="flex flex-col">
+          ${historyHtml}
+        </div>
+      </div>
+    </div>`;
+
+  openModal(`Diagnostic Report: ${i.id}`, modalHtml);
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 5. WORKFLOW STATE REDUCERS (ASSIGN, RESOLVE, CLOSE, REOPEN)
+// ──────────────────────────────────────────────────────────────────────────────
+function assignIssue(issueId) {
+  const i = DB.issues.find(x=>x.id===issueId);
+  const select = document.getElementById('modalAssigneeSelect');
+  if(!i || !select) return;
+
+  const assigneeId = select.value;
+  const userObj = DB.users.find(u=>u.id===assigneeId);
+  const now = new Date();
+  const dateStr = now.getDate() + ' ' + now.toLocaleString('default', {month:'short'}) + ' ' + now.getFullYear();
+
+  i.status = 'assigned';
+  i.assignedTo = assigneeId;
+  i.history.push({
+    date: dateStr,
+    user: currentUser.name,
+    action: `Assigned task responsibility to ${userObj.name}`,
+    comments: ''
+  });
+
+  // Notify responsible person
+  DB.notifications.unshift({
+    id: Date.now(),
+    title: `Task assigned: ${i.id}`,
+    sub: `Target: ${towerName(i.towerId)} · ${i.floor}`,
+    time: 'Just now',
+    unread: true,
+    issueId: i.id
+  });
+
+  persistData();
+  closeModal();
+  showToast(`Successfully Assigned ${issueId} to subcontractor.`);
+  renderContent();
+}
+
+function resolveIssue(issueId) {
+  const i = DB.issues.find(x=>x.id===issueId);
+  const remarks = document.getElementById('modalRemarks').value;
+  const fileInput = document.getElementById('modalRectPhotoInput');
+
+  if (!i) return;
+  if (!remarks) {
+    showToast('State physical execution steps taken.', 'error');
+    return;
+  }
+
+  const proceed = (base64) => {
+    const now = new Date();
+    const dateStr = now.getDate() + ' ' + now.toLocaleString('default', {month:'short'}) + ' ' + now.getFullYear();
+
+    i.status = 'pending_approval';
+    i.hasRectPhoto = true;
+    i.rectificationPhoto = base64 || null;
+    i.history.push({
+      date: dateStr,
+      user: currentUser.name,
+      action: 'Submitted repairs for quality audit assurance',
+      comments: remarks
+    });
+
+    // Notify Supervisor
+    DB.notifications.unshift({
+      id: Date.now(),
+      title: `Approval Needed: ${i.id}`,
+      sub: `${towerName(i.towerId)} · Resolved by ${currentUser.name}`,
+      time: 'Just now',
+      unread: true,
+      issueId: i.id
+    });
+
+    persistData();
+    closeModal();
+    showToast(`Remittance complete for ${issueId}`);
+    renderContent();
+  };
+
+  if (fileInput.files && fileInput.files[0]) {
+    const reader = new FileReader();
+    reader.onload = (e) => proceed(e.target.result);
+    reader.readAsDataURL(fileInput.files[0]);
+  } else {
+    proceed();
+  }
+}
+
+function approveClosure(issueId) {
+  const i = DB.issues.find(x=>x.id===issueId);
+  if(!i) return;
+
+  const now = new Date();
+  const dateStr = now.getDate() + ' ' + now.toLocaleString('default', {month:'short'}) + ' ' + now.getFullYear();
+
+  i.status = 'closed';
+  i.history.push({
+    date: dateStr,
+    user: currentUser.name,
+    action: 'Quality check certified, case file closed.',
+    comments: 'Certified under standards.'
+  });
+
+  persistData();
+  closeModal();
+  showToast(`Case closed on ${issueId}. Compliance cleared.`);
+  renderContent();
+}
+
+function rejectClosure(issueId) {
+  const i = DB.issues.find(x=>x.id===issueId);
+  const reason = document.getElementById('modalReopenComments').value;
+  if(!i) return;
+  if(!reason) {
+    showToast('Comments needed to decline remedial file submission', 'error');
+    return;
+  }
+
+  const now = new Date();
+  const dateStr = now.getDate() + ' ' + now.toLocaleString('default', {month:'short'}) + ' ' + now.getFullYear();
+
+  i.status = 'assigned';
+  i.history.push({
+    date: dateStr,
+    user: currentUser.name,
+    action: 'Rejected repair quality metrics. Reopened.',
+    comments: reason
+  });
+
+  persistData();
+  closeModal();
+  showToast(`Reopened ${issueId}. Remedial request queued.`);
+  renderContent();
+}
+
+function triggerPhotoEnlarge(src) {
+  const overlay = `
+    <div class="flex flex-col gap-4">
+      <img src="${src}" class="w-full max-h-[60vh] object-contain rounded-2xl border" />
+      <button onclick="closeModal()" class="btn bg-brand-500 text-white font-bold text-xs px-4 py-3 rounded-xl self-end transition shadow-modern-sm active:scale-95 cursor-pointer">Close Preview</button>
+    </div>
+  `;
+  openModal('Compliance High Definition Preview', overlay);
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 6. WORKSPACE VIEW ROLES (SUPERVISOR, TOWER INCHARGE, SUBCONTRACTOR)
+// ──────────────────────────────────────────────────────────────────────────────
+function renderApprovalView() {
+  const pending = getFilteredIssues().filter(i=>i.status==='pending_approval');
+  return `
+    <div class="flex flex-col gap-5">
+      <div>
+        <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Pending QA Approvals</h2>
+        <p class="text-xs text-neutral-400 font-semibold mt-0.5">Defects reported resolved. Perform physical audits to certify compliance and close ticket registry.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${pending.map(i => `
+          <div class="bg-white border border-neutral-200/60 rounded-2xl p-4.5 shadow-modern-sm flex gap-4">
+            ${i.base64Photo ? `<img src="${i.base64Photo}" class="w-20 h-20 rounded-xl object-cover border shrink-0 shadow-modern-sm" />` : getThumbnailMarkup(i.type)}
+            <div class="flex-1 flex flex-col gap-2 min-w-0">
+              <div class="flex justify-between items-start gap-2">
+                <div class="min-w-0">
+                  <span class="font-extrabold text-brand-500 text-xs block cursor-pointer hover:underline truncate" onclick="showIssue('${i.id}')">${i.id} · ${i.type}</span>
+                  <span class="text-[10px] text-neutral-400 font-bold block mt-0.5 truncate">${towerName(i.towerId)} · ${i.floor} · Unit ${i.unit}</span>
+                </div>
+                ${sevHtml(i.severity)}
+              </div>
+              <p class="text-neutral-500 text-xs line-clamp-2 leading-relaxed font-medium">${i.desc}</p>
+              <div class="flex gap-2 mt-1">
+                <button class="btn flex-1 text-[10px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl transition shadow-modern-sm active:scale-95 text-center cursor-pointer" onclick="showIssue('${i.id}')">
+                  Review & Close
+                </button>
+                <button class="btn flex-1 text-[10px] font-extrabold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 py-2 rounded-xl transition border border-neutral-200 active:scale-95 text-center cursor-pointer" onclick="showIssue('${i.id}')">
+                  Decline
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+        ${pending.length === 0 ? `
+          <div class="col-span-2 text-center py-16 bg-white border border-neutral-200/60 rounded-2xl text-neutral-400 shadow-modern-sm">
+            <i class="ti ti-circle-check text-4xl text-emerald-500 mb-1"></i>
+            <p class="font-bold text-neutral-700 mt-2">Zero Pending Closures Detected</p>
+            <p class="text-xs text-neutral-400 font-medium">Perfect compliance matrix achieved inside current parameters.</p>
+          </div>` : ''
+        }
+      </div>
+    </div>`;
+}
+
+function renderAssignView() {
+  const unassigned = getFilteredIssues().filter(i=>i.status==='open');
+  return `
+    <div class="flex flex-col gap-5">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Assign Partner Subcontractors</h2>
+          <p class="text-xs text-neutral-400 font-semibold mt-0.5">Allocate audit actions immediately upon supervisor publication validation.</p>
+        </div>
+        <span class="bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full text-[10px] uppercase tracking-wider shrink-0">${unassigned.length} Pending</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${unassigned.map(i => `
+          <div class="bg-white border border-neutral-200/60 rounded-2xl p-4.5 shadow-modern-sm flex flex-col gap-3">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <span class="font-extrabold text-brand-500 text-xs block cursor-pointer hover:underline truncate" onclick="showIssue('${i.id}')">${i.id} · ${i.type}</span>
+                <span class="text-[10px] text-neutral-400 font-bold block mt-0.5 truncate">${towerName(i.towerId)} · ${i.floor} · Unit ${i.unit}</span>
+              </div>
+              ${sevHtml(i.severity)}
+            </div>
+            <p class="text-neutral-500 text-xs leading-relaxed line-clamp-3 font-medium">${i.desc}</p>
+            
+            <div class="flex flex-col sm:flex-row gap-2 mt-2 pt-3 border-t border-neutral-100">
+              <select id="assign_select_${i.id}" class="flex-1 bg-neutral-50 border border-neutral-200 rounded-xl px-2.5 py-2.5 text-xs outline-none focus:border-brand-500 transition cursor-pointer font-semibold text-neutral-700">
+                ${DB.users.filter(u=>u.role==='responsible').map(u=>`<option value="${u.id}">${u.name} (${u.speciality || 'General'})</option>`).join('')}
+              </select>
+              <button class="btn bg-brand-500 hover:bg-brand-600 active:scale-95 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition shadow-modern-sm whitespace-nowrap text-center cursor-pointer" onclick="inlineAssign('${i.id}')">
+                Assign Task
+              </button>
+            </div>
+          </div>
+        `).join('')}
+        ${unassigned.length === 0 ? `
+          <div class="col-span-2 text-center py-16 bg-white border border-neutral-200/60 rounded-2xl text-neutral-400 shadow-modern-sm">
+            <i class="ti ti-circle-check text-4xl text-emerald-500 mb-1"></i>
+            <p class="font-bold text-neutral-700 mt-2">All tasks assigned</p>
+            <p class="text-xs text-neutral-400 font-medium">Every recorded issue is assigned to partners.</p>
+          </div>` : ''
+        }
+      </div>
+    </div>`;
+}
+
+function inlineAssign(id) {
+  const select = document.getElementById(`assign_select_${id}`);
+  if(!select) return;
+  const userObj = DB.users.find(u=>u.id===select.value);
+  const now = new Date();
+  const dateStr = now.getDate() + ' ' + now.toLocaleString('default', {month:'short'}) + ' ' + now.getFullYear();
+
+  const i = DB.issues.find(x=>x.id===id);
+  i.status = 'assigned';
+  i.assignedTo = userObj.id;
+  i.history.push({
+    date: dateStr,
+    user: currentUser.name,
+    action: `Assigned task responsibility to ${userObj.name}`,
+    comments: ''
+  });
+
+  persistData();
+  showToast(`Assigned ${id} to ${userObj.name}`);
+  renderContent();
+}
+
+function renderTasksView() {
+  const myTasks = DB.issues.filter(i=>i.assignedTo===currentUser.id && i.status==='assigned');
+  return `
+    <div class="flex flex-col gap-5">
+      <div>
+        <h2 class="text-xl font-bold text-neutral-900 tracking-tight">My Maintenance Board</h2>
+        <p class="text-xs text-neutral-400 font-semibold mt-0.5">Audit defects scheduled to complete.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${myTasks.map(i => `
+          <div class="bg-white border border-neutral-200/60 rounded-2xl p-4.5 shadow-modern-sm flex flex-col gap-3">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <span class="font-extrabold text-brand-500 text-xs block cursor-pointer hover:underline truncate" onclick="showIssue('${i.id}')">${i.id} · ${i.type}</span>
+                <span class="text-[10px] text-neutral-400 font-bold block mt-0.5 truncate">${towerName(i.towerId)} · ${i.floor} · Unit ${i.unit}</span>
+              </div>
+              ${sevHtml(i.severity)}
+            </div>
+            <p class="text-neutral-500 text-xs leading-relaxed font-semibold">${i.desc}</p>
+            <div class="bg-neutral-55 border p-2.5 rounded-xl text-[11px] font-bold text-neutral-700 flex items-center gap-1.5"><i class="ti ti-map-pin text-brand-500 text-sm"></i> Location: ${i.exactLoc}</div>
+            <div class="flex gap-2 justify-end mt-1 pt-3 border-t border-neutral-100">
+              <button class="btn bg-brand-500 hover:bg-brand-600 active:scale-95 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition shadow-modern-sm cursor-pointer" onclick="showIssue('${i.id}')">
+                Submit Remittance
+              </button>
+            </div>
+          </div>
+        `).join('')}
+        ${myTasks.length === 0 ? `
+          <div class="col-span-2 text-center py-16 bg-white border border-neutral-200/60 rounded-2xl text-neutral-400 shadow-modern-sm">
+            <i class="ti ti-circle-check text-4xl text-emerald-500 mb-1"></i>
+            <p class="font-bold text-neutral-700 mt-2">Zero active tasks scheduled</p>
+            <p class="text-xs text-neutral-400 font-medium">All audit items completed. Clear logs in history folder.</p>
+          </div>` : ''
+        }
+      </div>
+    </div>`;
+}
+
+function renderHistoryView() {
+  const done = DB.issues.filter(i=>i.assignedTo===currentUser.id && (i.status==='closed'||i.status==='pending_approval'));
+  return `
+    <div class="flex flex-col gap-5">
+      <div>
+        <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Subcontract Historical Log</h2>
+        <p class="text-xs text-neutral-400 font-semibold mt-0.5">Archived remedial issues executed under signature verification.</p>
+      </div>
+
+      <div class="bg-white border border-neutral-200/60 rounded-2xl overflow-hidden shadow-modern-sm">
+        <div class="overflow-x-auto">
+          <!-- Mobile friendly stream -->
+          <div class="block sm:hidden divide-y divide-neutral-100">
+            ${done.map(i => `
+              <div class="p-4 hover:bg-neutral-50 active:bg-neutral-100 transition cursor-pointer flex justify-between items-center" onclick="showIssue('${i.id}')">
+                <div class="flex flex-col gap-1 pr-4">
+                  <span class="font-bold text-neutral-800 text-xs">${i.id} · ${i.type}</span>
+                  <span class="text-[10px] text-neutral-400 font-semibold">${towerName(i.towerId)} · ${i.floor} · Unit ${i.unit}</span>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                  ${sevHtml(i.severity)}
+                  ${stHtml(i.status)}
+                </div>
+              </div>
+            `).join('')}
+            ${done.length === 0 ? `<div class="p-6 text-center text-neutral-400">No completed tasks yet.</div>` : ''}
+          </div>
+
+          <!-- Desktop Matrix -->
+          <table class="w-full text-left text-xs hidden sm:table">
+            <thead class="bg-neutral-50/50 text-neutral-400 font-bold uppercase tracking-wider text-[9px] border-b border-neutral-100">
+              <tr>
+                <th class="px-5 py-3">ID</th>
+                <th class="px-5 py-3">Block Mapping</th>
+                <th class="px-5 py-3">Subject Class</th>
+                <th class="px-5 py-3">Severity</th>
+                <th class="px-5 py-3">Current Status</th>
+                <th class="px-5 py-3">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100">
+              ${done.map(i => `
+                <tr class="hover:bg-neutral-50/75 cursor-pointer transition" onclick="showIssue('${i.id}')">
+                  <td class="px-5 py-4 font-bold text-brand-500">${i.id}</td>
+                  <td class="px-5 py-4">
+                    <div class="font-bold text-neutral-700">${towerName(i.towerId)}</div>
+                    <div class="text-[10px] text-neutral-400 font-semibold">${i.floor} · Unit ${i.unit}</div>
+                  </td>
+                  <td class="px-5 py-4 font-semibold text-neutral-600">${i.type}</td>
+                  <td class="px-5 py-4">${sevHtml(i.severity)}</td>
+                  <td class="px-5 py-4">${stHtml(i.status)}</td>
+                  <td class="px-5 py-4"><button class="text-brand-500 font-bold hover:underline">Inspect File</button></td>
+                </tr>
+              `).join('')}
+              ${done.length === 0 ? `
+                <tr>
+                  <td colspan="6" class="text-center py-12 text-neutral-400">
+                    <i class="ti ti-archive text-3xl mb-1"></i>
+                    <p class="font-semibold text-neutral-700 mt-1">Logs Dry</p>
+                    <p class="text-xs text-neutral-400">Awaiting execution of first assigned compliance asset.</p>
+                  </td>
+                </tr>` : ''
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 7. OPERATIONAL AUDIT REPORTS & DYNAMIC PRINT ENGINE
+// ──────────────────────────────────────────────────────────────────────────────
+function renderReportsView() {
+  const allIssues = getFilteredIssues();
+  return `
+    <div class="flex flex-col gap-5">
+      <div>
+        <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Compliance & Audit Reports</h2>
+        <p class="text-xs text-neutral-400 font-semibold mt-0.5">Compile and print operational statistics directly onto standard PDF templates.</p>
+      </div>
+
+      <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 sm:p-6 shadow-modern-sm flex flex-col gap-5">
+        <h3 class="text-xs font-bold text-neutral-700 border-b border-neutral-50 pb-2.5 uppercase tracking-wider">Generate PDF Report</h3>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5 text-xs">
+            <label class="font-bold text-neutral-600">Audit Scope Selection</label>
+            <select id="rptScope" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 outline-none focus:border-brand-500 cursor-pointer font-semibold text-neutral-700 h-11">
+              <option value="all">Full Structural Registry (Master Report)</option>
+              ${getAccessibleLocations().map(l=>`<option value="loc_${l.id}">${l.name} (All projects)</option>`).join('')}
+              ${getAccessibleProjects().map(p=>`<option value="proj_${p.id}">${p.name} (All towers)</option>`).join('')}
+              ${getAccessibleTowers().map(t=>`<option value="tower_${t.id}">${t.name}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5 text-xs">
+            <label class="font-bold text-neutral-600">Time Range Parameters</label>
+            <select id="rptDate" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 outline-none focus:border-brand-500 cursor-pointer font-semibold text-neutral-700 h-11">
+              <option value="month">Current Billing cycle (This Month)</option>
+              <option value="quarter">Last Quarter (90 Days)</option>
+              <option value="year">Full fiscal cycle (This Year)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5 text-xs">
+            <label class="font-bold text-neutral-600">Filter By Status Badge</label>
+            <select id="rptStatus" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 outline-none focus:border-brand-500 cursor-pointer font-semibold text-neutral-700 h-11">
+              <option value="all">All documented categories</option>
+              <option value="open">Active Open items only</option>
+              <option value="closed">Completed archives closed only</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5 text-xs">
+            <label class="font-bold text-neutral-600">Severity Assessment</label>
+            <select id="rptSeverity" class="bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-3 outline-none focus:border-brand-500 cursor-pointer font-semibold text-neutral-700 h-11">
+              <option value="all">All Audited Grades</option>
+              <option value="critical">Critical Hazards Priority only</option>
+              <option value="major">Major + Critical indicators</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5 bg-neutral-50 p-4 rounded-2xl text-xs border border-neutral-200/50">
+          <span class="font-bold text-neutral-700 mb-1">Report Content Additions</span>
+          <label class="flex items-center gap-3.5 cursor-pointer text-neutral-600 font-bold"><input type="checkbox" id="chkPhoto" checked class="w-4.5 h-4.5 rounded-lg accent-brand-500"> Include photographic evidence</label>
+          <label class="flex items-center gap-3.5 cursor-pointer text-neutral-600 font-bold"><input type="checkbox" id="chkTimeline" checked class="w-4.5 h-4.5 rounded-lg accent-brand-500"> Append detailed timelines</label>
+          <label class="flex items-center gap-3.5 cursor-pointer text-neutral-600 font-bold"><input type="checkbox" id="chkStats" checked class="w-4.5 h-4.5 rounded-lg accent-brand-500"> Export proportional graphic charts</label>
+        </div>
+
+        <div class="flex gap-2 justify-end mt-1">
+          <button class="btn w-full sm:w-auto bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs px-5 py-3 rounded-xl transition shadow-modern-sm cursor-pointer active:scale-95 text-center" onclick="generateAuditPDF()">
+            <i class="ti ti-download mr-1.5"></i> Compile & Print PDF
+          </button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// Custom Printed PDF Generator Tool
+function generateAuditPDF() {
+  const scope = document.getElementById('rptScope').value;
+  const showPhotos = document.getElementById('chkPhoto').checked;
+  const showTimeline = document.getElementById('chkTimeline').checked;
+  
+  let baseList = [...DB.issues];
+  
+  if (scope.startsWith('loc_')) {
+    const lid = scope.replace('loc_', '');
+    baseList = baseList.filter(x=>x.locId===lid);
+  } else if (scope.startsWith('proj_')) {
+    const pid = scope.replace('proj_', '');
+    baseList = baseList.filter(x=>x.projId===pid);
+  } else if (scope.startsWith('tower_')) {
+    const tid = scope.replace('tower_', '');
+    baseList = baseList.filter(x=>x.towerId===tid);
+  }
+
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString();
+  
+  let html = `
+    <div class="mb-6">
+      <h2 class="text-lg font-bold text-neutral-800 border-b pb-1 mb-2">Summary Statistics</h2>
+      <div class="grid grid-cols-4 gap-4 text-xs">
+        <div class="border p-2 rounded">Total Issues Evaluated: <strong>${baseList.length}</strong></div>
+        <div class="border p-2 rounded text-amber-600">Open Audits: <strong>${baseList.filter(x=>x.status==='open').length}</strong></div>
+        <div class="border p-2 rounded text-purple-600">Assigned Partner Audits: <strong>${baseList.filter(x=>x.status==='assigned').length}</strong></div>
+        <div class="border p-2 rounded text-emerald-600">Compliance Closed: <strong>${baseList.filter(x=>x.status==='closed').length}</strong></div>
+      </div>
+    </div>
+    
+    <h2 class="text-lg font-bold text-neutral-800 border-b pb-1 mb-4">Documented Audit Registries</h2>
+    <div class="flex flex-col gap-6">
+  `;
+
+  baseList.forEach(i => {
+    html += `
+      <div class="border p-4 rounded-xl flex flex-col gap-3" style="page-break-inside: avoid;">
+        <div class="flex justify-between items-start border-b pb-2">
+          <div>
+            <h3 class="font-bold text-neutral-800">${i.id} — ${i.type}</h3>
+            <p class="text-xs text-neutral-500">${locName(i.locId)} · ${projName(i.projId)} · ${towerName(i.towerId)} · ${i.floor} · Unit ${i.unit}</p>
+          </div>
+          <div class="text-xs font-semibold text-neutral-700">Status: ${i.status.toUpperCase()} | Severity: ${i.severity.toUpperCase()}</div>
+        </div>
+        
+        <p class="text-xs text-neutral-600 bg-neutral-50 p-2 rounded"><strong>Location Coordinate:</strong> ${i.exactLoc}</p>
+        <p class="text-xs text-neutral-700 leading-relaxed">${i.desc}</p>
+    `;
+
+    if (showPhotos && (i.base64Photo || i.rectificationPhoto)) {
+      html += `<div class="grid grid-cols-2 gap-4 mt-2">`;
+      if (i.base64Photo) {
+        html += `
+          <div>
+            <p class="text-[10px] uppercase font-bold text-neutral-400 mb-1">Defect Frame evidence</p>
+            <img src="${i.base64Photo}" class="h-40 w-full object-cover rounded border" />
+          </div>`;
+      }
+      if (i.rectificationPhoto) {
+        html += `
+          <div>
+            <p class="text-[10px] uppercase font-bold text-neutral-400 mb-1">Cured compliance evidence</p>
+            <img src="${i.rectificationPhoto}" class="h-40 w-full object-cover rounded border" />
+          </div>`;
+      }
+      html += `</div>`;
+    }
+
+    if (showTimeline && i.history) {
+      html += `
+        <div class="mt-2 border-t pt-2">
+          <p class="text-[10px] uppercase font-bold text-neutral-400 mb-1">Action Log</p>
+          <div class="text-[10px] flex flex-col gap-1">
+            ${i.history.map(h => `<div>• <strong>${h.date} [${h.user}]</strong>: ${h.action} ${h.comments ? `_("${h.comments}")_` : ''}</div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    html += `</div>`;
+  });
+
+  html += `</div>`;
+  document.getElementById('printBody').innerHTML = html;
+  
+  // Open the system print modal window immediately.
+  window.print();
+}
+
+function showPDFExportDialog() {
+  const html = `
+    <div class="flex flex-col gap-4 text-xs font-bold text-neutral-600">
+      <p class="text-xs text-neutral-400 font-semibold mb-1">Fast compiled audit print sheets structured under compliance parameters.</p>
+      <div class="flex flex-col gap-1.5">
+        <label>Target Node Selection</label>
+        <select id="mdlRptScope" class="bg-neutral-50 border p-3 rounded-xl outline-none cursor-pointer h-11 text-neutral-700">
+          <option value="all">Full Site Registry</option>
+          ${getAccessibleLocations().map(l=>`<option value="loc_${l.id}">${l.name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="flex gap-2 justify-end mt-4">
+        <button class="btn bg-neutral-100 hover:bg-neutral-200 text-neutral-700 px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer active:scale-95" onclick="closeModal()">Cancel</button>
+        <button class="btn bg-brand-500 hover:bg-brand-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-modern-sm cursor-pointer active:scale-95" onclick="triggerMdlPrint()">Export PDF Report</button>
+      </div>
+    </div>
+  `;
+  openModal('Defect Export Pipeline', html);
+}
+
+function triggerMdlPrint() {
+  closeModal();
+  generateAuditPDF();
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// 8. BACKEND SETUP & HIERARCHY MANAGER (ADMIN CONTROLLERS)
+// ──────────────────────────────────────────────────────────────────────────────
+let adminTab = 'structure';
+
+function renderBackendView() {
+  if (currentRole === 'management') {
+    return renderManagementDirectoryView();
+  }
+  
+  const tabs = [
+    {id:'structure', label:'Construction Matrix'},
+    {id:'employees', label:'Operational Partners'},
+    {id:'rights', label:'Security Scopes'},
+    {id:'credentials', label:'Partner Logs'}
+  ];
+  return `
+    <div class="flex flex-col gap-5">
+      <div>
+        <h2 class="text-xl font-bold text-neutral-900 tracking-tight">QualityTrack Command Center</h2>
+        <p class="text-xs text-neutral-400 font-semibold mt-0.5">Configure infrastructure nodes, modify authorization scopes, and register corporate entities.</p>
+      </div>
+
+      <div class="border-b border-neutral-200 flex gap-2 overflow-x-auto no-print">
+        ${tabs.map(t=>`
+          <button class="px-4 py-2 border-b-2 text-xs font-extrabold whitespace-nowrap transition ${
+            adminTab===t.id ? 'border-brand-500 text-brand-600' : 'border-transparent text-neutral-400 hover:text-neutral-700'
+          }" onclick="setAdminTab('${t.id}')">${t.label}</button>
+        `).join('')}
+      </div>
+
+      <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 sm:p-6 shadow-modern-sm">
+        ${
+          adminTab==='structure' ? renderStructureSettings() :
+          adminTab==='employees' ? renderEmployeesSettings() :
+          adminTab==='rights' ? renderSecurityRightsSettings() :
+          renderCredentialsView()
+        }
+      </div>
+    </div>`;
+}
+
+function setAdminTab(tab) {
+  adminTab = tab;
+  renderContent();
+}
+
+// Simplified read-only directory view designed specifically for the Management role
+function renderManagementDirectoryView() {
+  return `
+    <div class="flex flex-col gap-5">
+      <div>
+        <h2 class="text-xl font-bold text-neutral-900 tracking-tight">Enterprise Operational Directory</h2>
+        <p class="text-xs text-neutral-400 font-semibold mt-0.5">Review operational partners, specialized subcontractors, and active security clearance zones across all sites.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white border border-neutral-200/60 rounded-2xl p-4 sm:p-5 shadow-modern-sm lg:col-span-2 flex flex-col gap-4">
+          <h3 class="text-xs font-bold text-neutral-700 border-b pb-2 uppercase tracking-wider">Active Partner Registry</h3>
+          <div class="divide-y divide-neutral-100 max-h-[60vh] overflow-y-auto pr-2">
+            ${DB.users.map(u => `
+              <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full bg-brand-50 border flex items-center justify-center font-bold text-xs text-brand-600 shrink-0 shadow-modern-sm">${u.initials}</div>
+                  <div class="min-w-0">
+                    <span class="font-extrabold text-xs text-neutral-800 block">${u.name}</span>
+                    <span class="text-[10px] text-neutral-400 font-semibold block mt-0.5">${u.email} · Key: <span class="font-mono bg-neutral-100 px-1.5 py-0.5 rounded border">QT-${u.id.toUpperCase()}</span></span>
+                  </div>
+                </div>
+                
+                <div class="flex flex-col items-start sm:items-end gap-1.5">
+                  <span class="bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded-full text-[9px] font-bold border border-neutral-250 uppercase tracking-wider">${roleLabel(u.role)}</span>
+                  <div class="flex gap-1 flex-wrap justify-end">
+                    ${(u.rights.locations || []).map(l => `<span class="bg-blue-50 text-blue-700 text-[9px] font-bold px-2 py-0.5 rounded-full border border-blue-100">📍 ${locName(l)}</span>`).join('')}
+                    ${(u.rights.projects || []).map(p => `<span class="bg-indigo-50 text-indigo-700 text-[9px] font-bold px-2 py-0.5 rounded-full border border-indigo-100">🏢 ${projName(p)}</span>`).join('')}
+                    ${(u.rights.towers || []).map(t => `<span class="bg-emerald-50 text-emerald-700 text-[9px] font-bold px-2 py-0.5 rounded-full border border-emerald-100">🧱 ${towerName(t)}</span>`).join('')}
+                    ${(!u.rights.locations.length && !u.rights.projects.length && !u.rights.towers.length && u.role !== 'admin' && u.role !== 'management') ? `<span class="text-[9px] text-neutral-400 italic">No parameters assigned</span>` : ''}
+                    ${u.role === 'admin' || u.role === 'management' ? `<span class="bg-purple-50 text-purple-700 text-[9px] font-bold px-2 py-0.5 rounded-full border border-purple-100">💎 UNRESTRICTED</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4">
+          <div class="bg-brand-50 border border-brand-200/50 rounded-2xl p-5 shadow-modern-sm text-xs text-brand-800 flex flex-col gap-3">
+            <h4 class="font-bold text-brand-900 text-sm flex items-center gap-1.5"><i class="ti ti-shield"></i> Security Scope</h4>
+            <p class="leading-relaxed font-semibold text-[11px]">Clearance controls cascade down the hierarchy. Subcontractors and tower supervisors only access records belonging to their registered blocks.</p>
+            <p class="leading-relaxed font-bold text-[11px] text-brand-900 border-t border-brand-200/50 pt-3">Management profiles are automatically granted unrestricted global bypass clearance.</p>
+          </div>
+          
+          <div class="bg-white border border-neutral-200/60 rounded-2xl p-5 shadow-modern-sm text-xs text-neutral-600 flex flex-col gap-3">
+            <h4 class="font-bold text-neutral-800 uppercase tracking-wider text-[10px]">Operational Breakdown</h4>
+            <div class="flex flex-col gap-2.5">
+              <div class="flex justify-between border-b pb-1.5">
+                <span class="font-semibold text-neutral-500">QC Supervisors</span>
+                <span class="font-extrabold text-neutral-800">${DB.users.filter(x=>x.role==='supervisor').length}</span>
+              </div>
+              <div class="flex justify-between border-b pb-1.5">
+                <span class="font-semibold text-neutral-500">Tower Incharges</span>
+                <span class="font-extrabold text-neutral-800">${DB.users.filter(x=>x.role==='tower_incharge').length}</span>
+              </div>
+              <div class="flex justify-between border-b pb-1.5">
+                <span class="font-semibold text-neutral-500">Maintenance Partners</span>
+                <span class="font-extrabold text-neutral-800">${DB.users.filter(x=>x.role==='responsible').length}</span>
+              </div>
+              <div class="flex justify-between border-b pb-1.5">
+                <span class="font-semibold text-neutral-500">HO Visitors & Execs</span>
+                <span class="font-extrabold text-neutral-800">${DB.users.filter(x=>x.role==='ho_team' || x.role==='management').length}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Node Addition Controller Structures
+function renderStructureSettings() {
+  return `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs font-bold text-neutral-700">
+      <div>
+        <div class="flex justify-between items-center mb-4 border-b pb-2">
+          <h3 class="text-xs uppercase tracking-wider text-neutral-500">Hierarchy Setup</h3>
+          <button class="btn bg-brand-500 hover:bg-brand-600 text-white text-xs px-2.5 py-1.5 rounded-xl transition shadow-modern-sm cursor-pointer active:scale-95" onclick="showAddNodeModal('location')">+ Node</button>
+        </div>
+        
+        <div class="flex flex-col gap-2 max-h-[50vh] overflow-y-auto pr-1">
+          ${DB.locations.map(loc => {
+            const projects = DB.projects.filter(p=>p.locId===loc.id);
+            return `
+              <div class="bg-neutral-50/70 p-3.5 rounded-2xl border border-neutral-200/50 flex flex-col gap-2">
+                <div class="flex justify-between items-center">
+                  <span class="font-bold text-neutral-800 flex items-center gap-1.5 text-xs"><i class="ti ti-map-pin text-brand-500"></i> ${loc.name}</span>
+                  <button class="text-[10px] font-bold text-brand-500 hover:underline cursor-pointer" onclick="showAddNodeModal('project', '${loc.id}')">+ Project</button>
+                </div>
+                
+                <div class="pl-4 flex flex-col gap-1.5 border-l border-neutral-200">
+                  ${projects.map(proj => {
+                    const towers = DB.towers.filter(t=>t.projId===proj.id);
+                    return `
+                      <div class="flex flex-col gap-1">
+                        <div class="flex justify-between items-center">
+                          <span class="font-bold text-neutral-600 flex items-center gap-1.5 text-xs"><i class="ti ti-building-skyscraper text-indigo-500"></i> ${proj.name}</span>
+                          <button class="text-[9px] font-bold text-brand-500 hover:underline cursor-pointer" onclick="showAddNodeModal('tower', '${proj.id}')">+ Tower</button>
+                        </div>
+                        <div class="pl-4 flex flex-wrap gap-1 mt-1">
+                          ${towers.map(t => `<span class="bg-white border text-[9px] text-neutral-500 px-2 py-0.5 rounded-full flex items-center gap-1"><i class="ti ti-building text-emerald-500 text-[10px]"></i> ${t.name}</span>`).join('')}
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="bg-neutral-50 p-5 rounded-2xl border border-neutral-200/50 text-[11px] font-bold text-neutral-500 flex flex-col gap-4">
+        <h4 class="text-neutral-800 uppercase tracking-wider text-xs font-bold border-b pb-2">Hierarchical Scoping</h4>
+        <p class="leading-relaxed">Downwards cascade security restricts permissions recursively:</p>
+        <div class="flex flex-col gap-3">
+          <div><strong class="text-brand-500 text-xs">📍 Location boundary:</strong> Grants total clearance over all matching projects and tower blocks.</div>
+          <div><strong class="text-indigo-500 text-xs">🏢 Project boundary:</strong> Limits user access parameters inside specific local development scope blocks.</div>
+          <div><strong class="text-emerald-500 text-xs">🧱 Tower block boundary:</strong> Minimum isolation level tailored for subcontractors or floor inspect staff.</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// Structuring Addition Engines
+function showAddNodeModal(type, parentId = '') {
+  let innerHtml = '';
+  if (type === 'location') {
+    innerHtml = `
+      <div class="flex flex-col gap-3 text-xs font-bold text-neutral-600">
+        <div class="flex flex-col gap-1.5">
+          <label>Location Name</label>
+          <input type="text" id="addNodeVal" class="bg-neutral-50 border p-3 rounded-xl h-11 text-neutral-700 outline-none" placeholder="e.g. Mumbai West">
+        </div>
+        <button class="btn bg-brand-500 text-white font-bold text-xs py-3 rounded-xl mt-3 cursor-pointer active:scale-95 text-center shadow-modern-sm" onclick="saveNewNode('location')">Save Node</button>
+      </div>`;
+  } else if (type === 'project') {
+    innerHtml = `
+      <div class="flex flex-col gap-3 text-xs font-bold text-neutral-600">
+        <input type="hidden" id="nodeParent" value="${parentId}">
+        <div class="flex flex-col gap-1.5">
+          <label>Project Name</label>
+          <input type="text" id="addNodeVal" class="bg-neutral-50 border p-3 rounded-xl h-11 text-neutral-700 outline-none" placeholder="e.g. Marina Blue Phase 1">
+        </div>
+        <button class="btn bg-brand-500 text-white font-bold text-xs py-3 rounded-xl mt-3 cursor-pointer active:scale-95 text-center shadow-modern-sm" onclick="saveNewNode('project')">Save Project</button>
+      </div>`;
+  } else if (type === 'tower') {
+    innerHtml = `
+      <div class="flex flex-col gap-3 text-xs font-bold text-neutral-600">
+        <input type="hidden" id="nodeParent" value="${parentId}">
+        <div class="flex flex-col gap-1.5">
+          <label>Tower Identification Block</label>
+          <input type="text" id="addNodeVal" class="bg-neutral-50 border p-3 rounded-xl h-11 text-neutral-700 outline-none" placeholder="e.g. Tower 3C">
+        </div>
+        <button class="btn bg-brand-500 text-white font-bold text-xs py-3 rounded-xl mt-3 cursor-pointer active:scale-95 text-center shadow-modern-sm" onclick="saveNewNode('tower')">Save Tower Block</button>
+      </div>`;
+  }
+  openModal(`Configure Infrastructure Node`, innerHtml);
+}
+
+function saveNewNode(type) {
+  const val = document.getElementById('addNodeVal').value;
+  const parent = document.getElementById('nodeParent')?.value;
+  if(!val) return;
+
+  const nextId = 'node_' + Date.now();
+  if (type === 'location') {
+    DB.locations.push({id: nextId, name: val});
+  } else if (type === 'project') {
+    DB.projects.push({id: nextId, locId: parent, name: val});
+  } else if (type === 'tower') {
+    DB.towers.push({id: nextId, projId: parent, name: val});
+  }
+
+  persistData();
+  closeModal();
+  showToast(`Registered element: ${val}`);
+  renderContent();
+}
+
+function renderEmployeesSettings() {
+  return `
+    <div class="flex flex-col gap-4">
+      <div class="flex justify-between items-center mb-2 border-b pb-2">
+        <h3 class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Audit Directory</h3>
+        <button class="btn bg-brand-500 hover:bg-brand-600 text-white text-xs px-3 py-2.5 rounded-xl transition shadow-modern-sm cursor-pointer active:scale-95" onclick="showAddEmployeeModal()">+ Partner</button>
+      </div>
+
+      <div class="divide-y divide-neutral-100 max-h-[50vh] overflow-y-auto pr-1">
+        ${DB.users.map(u => `
+          <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-full bg-brand-50 border flex items-center justify-center font-bold text-xs text-brand-600 shrink-0 shadow-modern-sm">${u.initials}</div>
+              <div class="min-w-0">
+                <span class="font-extrabold text-xs text-neutral-800 block">${u.name}</span>
+                <span class="text-[10px] text-neutral-400 font-semibold block mt-0.5">${u.email} · Role: ${roleLabel(u.role)}</span>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${(u.rights.locations || []).map(l => `<span class="bg-blue-50 text-blue-700 text-[9px] font-bold px-2 py-0.5 rounded-full border border-blue-100">📍 ${locName(l)}</span>`).join('')}
+              ${(u.rights.projects || []).map(p => `<span class="bg-indigo-50 text-indigo-700 text-[9px] font-bold px-2 py-0.5 rounded-full border border-indigo-100">🏢 ${projName(p)}</span>`).join('')}
+              ${(u.rights.towers || []).map(t => `<span class="bg-emerald-50 text-emerald-700 text-[9px] font-bold px-2 py-0.5 rounded-full border border-emerald-100">🧱 ${towerName(t)}</span>`).join('')}
+              ${(!u.rights.locations.length && !u.rights.projects.length && !u.rights.towers.length && u.role !== 'admin' && u.role !== 'management') ? `<span class="text-[9px] text-neutral-400 italic">No parameters</span>` : ''}
+              ${u.role === 'admin' || u.role === 'management' ? `<span class="bg-purple-50 text-purple-700 border text-[9px] font-bold px-2 py-0.5 rounded-full border border-purple-100">💎 UNRESTRICTED</span>` : ''}
+            </div>
+
+            <button class="btn text-xs bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold px-3 py-2 rounded-xl transition border border-neutral-200 cursor-pointer active:scale-95" onclick="showEditRightsModal('${u.id}')">
+              Configure Clearance
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+function showAddEmployeeModal() {
+  const html = `
+    <div class="flex flex-col gap-4 text-xs font-bold text-neutral-600">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label>Full Profile Name</label>
+          <input type="text" id="addEmpName" class="bg-neutral-50 border p-3 rounded-xl outline-none font-semibold text-neutral-700 h-11" placeholder="e.g. Ramesh Yadav">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label>Corporate Email</label>
+          <input type="email" id="addEmpEmail" class="bg-neutral-50 border p-3 rounded-xl outline-none font-semibold text-neutral-700 h-11" placeholder="ramesh@yadavcorp.com">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label>Security Role Class</label>
+          <select id="addEmpRole" class="bg-neutral-50 border p-3 rounded-xl cursor-pointer outline-none font-semibold text-neutral-700 h-11">
+            <option value="supervisor">QC Supervisor</option>
+            <option value="tower_incharge">Tower Incharge</option>
+            <option value="responsible">Responsible Maintenance Partner</option>
+            <option value="project_incharge">Project Incharge</option>
+            <option value="ho_team">HO Team (Visitor)</option>
+            <option value="management">Management executive</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label>Specialization Focus</label>
+          <input type="text" id="addEmpSpec" class="bg-neutral-50 border p-3 rounded-xl outline-none font-semibold text-neutral-700 h-11" placeholder="e.g. Plumbing, Electrical">
+        </div>
+      </div>
+      <button class="btn bg-brand-500 text-white font-bold text-xs py-3 rounded-xl mt-3 shadow-modern-sm cursor-pointer active:scale-95 text-center" onclick="saveNewEmployee()">Register Partner Profile</button>
+    </div>
+  `;
+  openModal('Register Corporate Profile Partner', html);
+}
+
+function saveNewEmployee() {
+  const name = document.getElementById('addEmpName').value;
+  const email = document.getElementById('addEmpEmail').value;
+  const role = document.getElementById('addEmpRole').value;
+  const spec = document.getElementById('addEmpSpec').value;
+
+  if(!name || !email) {
+    showToast('Name and email parameters are required', 'error');
+    return;
+  }
+
+  const id = 'emp_' + Date.now();
+  const initials = name.split(' ').map(x=>x.charAt(0)).join('').toUpperCase();
+
+  DB.users.push({
+    id, name, initials, role, email,
+    rights: {locations:[], projects:[], towers:[]},
+    speciality: spec
+  });
+
+  persistData();
+  closeModal();
+  showToast(`Registered: ${name}`);
+  renderContent();
+}
+
+function showEditRightsModal(userId) {
+  const u = DB.users.find(x=>x.id===userId);
+  if(!u) return;
+
+  const html = `
+    <div class="flex flex-col gap-4 text-xs font-bold text-neutral-600 max-h-[70vh] overflow-y-auto">
+      <input type="hidden" id="rightsTargetUser" value="${u.id}">
+      
+      <div class="border-b pb-2.5">
+        <span class="text-neutral-400 font-extrabold block uppercase text-[10px]">Partner Profile</span>
+        <span class="font-bold text-neutral-800 text-sm mt-0.5 block">${u.name} (${roleLabel(u.role)})</span>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span>Location level nodes</span>
+        <div class="flex flex-col gap-1.5 max-h-32 overflow-y-auto border p-3 rounded-xl bg-neutral-50/50">
+          ${DB.locations.map(l => `
+            <label class="flex items-center gap-3.5 cursor-pointer font-semibold text-neutral-700">
+              <input type="checkbox" name="rightLoc" value="${l.id}" ${u.rights.locations.includes(l.id)?'checked':''} class="w-4.5 h-4.5 rounded-lg accent-brand-500">
+              📍 ${l.name}
+            </label>`).join('')}
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span>Project level parameters</span>
+        <div class="flex flex-col gap-1.5 max-h-32 overflow-y-auto border p-3 rounded-xl bg-neutral-50/50">
+          ${DB.projects.map(p => `
+            <label class="flex items-center gap-3.5 cursor-pointer font-semibold text-neutral-700">
+              <input type="checkbox" name="rightProj" value="${p.id}" ${u.rights.projects.includes(p.id)?'checked':''} class="w-4.5 h-4.5 rounded-lg accent-brand-500">
+              🏢 ${p.name}
+            </label>`).join('')}
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span>Tower level targets</span>
+        <div class="flex flex-col gap-1.5 max-h-32 overflow-y-auto border p-3 rounded-xl bg-neutral-50/50">
+          ${DB.towers.map(t => `
+            <label class="flex items-center gap-3.5 cursor-pointer font-semibold text-neutral-700">
+              <input type="checkbox" name="rightTower" value="${t.id}" ${u.rights.towers.includes(t.id)?'checked':''} class="w-4.5 h-4.5 rounded-lg accent-brand-500">
+              🧱 ${t.name}
+            </label>`).join('')}
+        </div>
+      </div>
+
+      <div class="flex gap-2 justify-end mt-4">
+        <button class="btn bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-bold px-4 py-2.5 rounded-xl cursor-pointer active:scale-95" onclick="closeModal()">Cancel</button>
+        <button class="btn bg-brand-500 hover:bg-brand-600 text-white font-bold px-4 py-2.5 rounded-xl shadow-modern-sm cursor-pointer active:scale-95" onclick="saveClearenceRights()">Update Scopes</button>
+      </div>
+    </div>
+  `;
+  openModal('Modify Profile Authorization Scopes', html);
+}
+
+function saveClearenceRights() {
+  const uid = document.getElementById('rightsTargetUser').value;
+  const u = DB.users.find(x=>x.id===uid);
+  if(!u) return;
+
+  const locBoxes = document.getElementsByName('rightLoc');
+  const projBoxes = document.getElementsByName('rightProj');
+  const towerBoxes = document.getElementsByName('rightTower');
+
+  u.rights.locations = Array.from(locBoxes).filter(b=>b.checked).map(b=>b.value);
+  u.rights.projects = Array.from(projBoxes).filter(b=>b.checked).map(b=>b.value);
+  u.rights.towers = Array.from(towerBoxes).filter(b=>b.checked).map(b=>b.value);
+
+  persistData();
+  closeModal();
+  showToast(`Security clearance updated.`);
+  renderContent();
+}
+
+function renderSecurityRightsSettings() {
+  return `
+    <div class="flex flex-col gap-4 text-xs font-bold text-neutral-600">
+      <h3 class="text-xs uppercase tracking-wider text-neutral-500 mb-2 border-b pb-2">Active Security Review</h3>
+      <div class="flex flex-col gap-3.5 max-h-[50vh] overflow-y-auto pr-1">
+        ${DB.users.map(u => `
+          <div class="bg-neutral-50 p-4 rounded-2xl border border-neutral-200/60">
+            <span class="font-extrabold text-neutral-800 block text-xs">${u.name} · Role: ${roleLabel(u.role)}</span>
+            <div class="flex flex-wrap gap-2 mt-2">
+              <div class="text-[11px] text-neutral-500 leading-relaxed font-semibold">
+                <strong>Locations:</strong> ${u.rights.locations.length ? u.rights.locations.map(locName).join(', ') : 'None'}<br/>
+                <strong>Projects:</strong> ${u.rights.projects.length ? u.rights.projects.map(projName).join(', ') : 'None'}<br/>
+                <strong>Towers:</strong> ${u.rights.towers.length ? u.rights.towers.map(towerName).join(', ') : 'None'}
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+function renderCredentialsView() {
+  return `
+    <div class="flex flex-col gap-4">
+      <h3 class="text-xs font-bold text-neutral-400 uppercase tracking-wider border-b pb-2 mb-2">Partner Log Registry</h3>
+      <div class="overflow-x-auto text-xs">
+        <table class="w-full text-left">
+          <thead class="bg-neutral-50/50 uppercase tracking-wider text-[9px] font-bold text-neutral-400 border-b border-neutral-100">
+            <tr>
+              <th class="px-4 py-3">Partner Name</th>
+              <th class="px-4 py-3">Access Level</th>
+              <th class="px-4 py-3">Registry Email</th>
+              <th class="px-4 py-3">Identity Key</th>
+              <th class="px-4 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-100 font-bold text-neutral-600">
+            ${DB.users.map(u => `
+              <tr>
+                <td class="px-4 py-3 font-extrabold text-neutral-800">${u.name}</td>
+                <td class="px-4 py-3"><span class="bg-neutral-100 px-2 py-0.5 rounded-full text-[9px]">${roleLabel(u.role)}</span></td>
+                <td class="px-4 py-3 text-neutral-500 font-semibold">${u.email}</td>
+                <td class="px-4 py-3 font-mono text-neutral-400 text-[11px]">QT-${u.id.toUpperCase()}</td>
+                <td class="px-4 py-3 text-right">
+                  <button class="text-brand-500 hover:underline" onclick="resetMockPassword('${u.name}')">Reset</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function resetMockPassword(name) {
+  showToast(`Mock credential reset code mailed to registered inbox parameters for: ${name}`);
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// APPLICATION SYSTEM INITIALIZATION ENTRY POINT
+// ──────────────────────────────────────────────────────────────────────────────
+window.onload = function() {
+  // Sync banner view as selector configurations
+  const firstRsBtn = document.querySelector('.rs-btn');
+  setRole('supervisor', firstRsBtn);
+  renderNotificationsList();
+  updateNotificationDot();
+};
+</script>
+</body>
+</html>
